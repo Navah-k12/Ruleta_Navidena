@@ -141,7 +141,12 @@ async function abrir(v,k){
  if(!v)return '';const b=aBytes(v.slice(3));
  return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},await llave(k,'decrypt'),b.slice(12)))
 }
-let mio=null;try{mio=localStorage.getItem(CLAVE);const d=JSON.parse(localStorage.getItem(CLAVE+'-k')),p=pares.find(x=>x[0]===mio);if(p&&d&&d.v===SECRETOS[mio][1]){p[1]=d.r;llaves=d}else{mio=null;localStorage.removeItem(CLAVE+'-giro')}}catch{}
+// tras 3 minutos sin actividad se vuelve a pedir la contraseña
+const LIMITE=3*60*1000;
+function vencida(){try{return !(Date.now()-localStorage.getItem(CLAVE+'-t')<LIMITE)}catch{return false}}
+// olvida las llaves pero conserva el nombre y el giro de este dispositivo
+function bloquear(){try{const d=JSON.parse(localStorage.getItem(CLAVE+'-k'));if(d)localStorage.setItem(CLAVE+'-v',d.v);localStorage.removeItem(CLAVE+'-k')}catch{}mio=null}
+let mio=null;try{mio=localStorage.getItem(CLAVE);const d=JSON.parse(localStorage.getItem(CLAVE+'-k')),p=pares.find(x=>x[0]===mio);if(p&&d&&d.v===SECRETOS[mio][1]&&!vencida()){p[1]=d.r;llaves=d}else if(p&&(!d||d.v===SECRETOS[mio][1])){bloquear()}else{mio=null;localStorage.removeItem(CLAVE+'-giro')}}catch{}
 let angulo=0,girando=false,lista=[],girado=false;
 try{girado=localStorage.getItem(CLAVE+'-giro')==='1'}catch{}
 const c=$('ruleta').getContext('2d'),COLORES=['#c8102e','#0f6b3a','#fff3d6','#8e0b22','#1c9455','#e8b23a'];
@@ -203,7 +208,7 @@ function girar(){
   const k=Math.max(0,Math.min(1,(t-t0)/5000));angulo=fin*(1-Math.pow(1-k,4));dibujar();
   if(k<1)return requestAnimationFrame(paso);
   $('estado').textContent=`🎉 ¡${p[1]}!`;
-  setTimeout(()=>{$('quien').textContent=p[1];ver('visto');nevar(60,'🎉')},1200)
+  setTimeout(()=>{if(mio!==p[0])return;$('quien').textContent=p[1];ver('visto');nevar(60,'🎉')},1200)
  })(t0)
 }
 for(const [n] of pares){
@@ -223,8 +228,10 @@ $('formClave').onsubmit=async e=>{
  if(elegido!==n)return;
  llaves=JSON.parse(r);r=llaves.r;llaves.v=SECRETOS[n][1];deQuien=null;
  let antes=null;try{antes=localStorage.getItem(CLAVE)}catch{}
- if(antes!==n){girado=false;try{localStorage.removeItem(CLAVE+'-giro')}catch{}}
- pares.find(x=>x[0]===n)[1]=r;mio=n;try{localStorage.setItem(CLAVE,n);localStorage.setItem(CLAVE+'-k',JSON.stringify(llaves))}catch{}
+ let v=null;try{v=localStorage.getItem(CLAVE+'-v')}catch{}
+ if(antes!==n||(v&&v!==SECRETOS[n][1])){girado=false;try{localStorage.removeItem(CLAVE+'-giro')}catch{}}
+ pares.find(x=>x[0]===n)[1]=r;mio=n;try{localStorage.setItem(CLAVE,n);localStorage.setItem(CLAVE+'-k',JSON.stringify(llaves));localStorage.removeItem(CLAVE+'-v')}catch{}
+ actividad(true);soloMio()
  $('acceso').close();cargar()
 };
 $('girar').onclick=girar;
@@ -234,6 +241,29 @@ function nevar(num,txt){for(let i=0;i<num;i++){const s=document.createElement('s
 for(let i=0;i<18;i++){const l=document.createElement('i');l.style.setProperty('--c',['#ff3b4e','#3dff8b','#ffd23f','#4fb7ff'][i%4]);l.style.setProperty('--d',(i%4)*.35+'s');$('luces').append(l)}
 nevar(35,'❄');
 cargar();
+
+// inactividad
+let ultima=Date.now();
+// con un nombre guardado en este dispositivo solo se muestra ese
+function soloMio(){let n=null;try{n=localStorage.getItem(CLAVE)}catch{}if(!SECRETOS[n])n=null;for(const b of $('nombres').children)b.hidden=!!n&&b.textContent!==n}
+function revisar(){
+ if(!mio&&!$('admin').open)return false;
+ let t=ultima;try{t=Math.max(t,+localStorage.getItem(CLAVE+'-t')||0)}catch{}
+ if(Date.now()-t<LIMITE)return false;
+ if($('admin').open){$('admin').close();limpiar()}
+ const n=mio;if(!n)return true;
+ bloquear();llaves=null;deQuien=null;girando=false;pares.find(x=>x[0]===n)[1]=null;
+ for(const id of ['quien','susIdeas','guardado'])$(id).textContent='';$('deseo').value='';
+ soloMio();cargar();$('hola').textContent='🔒 Sesión cerrada por inactividad';pedirClave(n);return true
+}
+function actividad(nueva){
+ if(nueva!==true&&revisar())return;
+ ultima=Date.now();if(mio)try{localStorage.setItem(CLAVE+'-t',ultima)}catch{}
+}
+for(const ev of ['pointerdown','pointermove','keydown','input','wheel','touchstart','scroll'])addEventListener(ev,actividad,{capture:true,passive:true});
+document.addEventListener('visibilitychange',revisar);
+setInterval(revisar,1000);
+soloMio();
 
 // panel de admin
 const ADMIN=["Knsf1cQ4sIdyym2Xd7uE0g==","HxR/3gqTuu3o2PWA","ZDqabHg4LDoyweBQqdYf1aRulwRPIjKJL+Ex55HI+bqUqd5OCPhBeyojzHd4pP6xAGxDKAsw0/ro12m030xk88X1O4tNSwrNEyBtdF5GgYEXbIZJszZ+KwSq6atY8dJPOkaBYC6wGrX1q3gn1gfMrR/AYOrWK4mwkaS14OuS7GPxpkeAb4gUdCNVSWTlRzeAt3M+1xS3KSa5Pzge1Y2yb9ykZG7i3gm6Y9cTZO3RmN9zYzhXfoA3q2AkGvlsyRorgb+yZDa7eRaEHaCzi2gJGZetph9xeGQY/SFCId+aBF6MJcyCr7lLttmMzZCLr0v+o8NDH2JbpI8nSFF4ZHfi8V4E2vseXKRa6MEB5kr4mGPSDsX4gA1eDd4jthS/zgDYji9WEqGmM+JA26z3mifbpOtup5k406untWIt7pk2X/qZ5tFT2huuHIVtW36Ta0rSfT7Y6f1NNe33gzgZ7x7RO4hfadxziTEcRcYkW2mNx68WnLN3xSsOMjBAHHzclIbK5TjlknM29ClWRsoWMiHIHn7g+I49zM2bH9ZF/bI9kI+3b8Y="];
@@ -250,7 +280,7 @@ $('entrar').onsubmit=async e=>{
  const bien=new Set(todos.map(p=>p[0])).size===todos.length&&new Set(todos.map(p=>p[1])).size===todos.length&&todos.every(p=>p[0]!==p[1]&&todos.some(q=>q[1]===p[0]));
  $('revision').textContent=bien?`✅ Sin errores: ${todos.length} personas, todas dan y reciben un regalo.`:'⚠️ Hay un error en el sorteo.'
 };
-$('liberar').onclick=()=>{try{localStorage.removeItem(CLAVE);localStorage.removeItem(CLAVE+'-giro');localStorage.removeItem(CLAVE+'-k')}catch{}mio=null;girado=false;deQuien=null;$('quien').textContent='';$('admin').close();cargar()};
+$('liberar').onclick=()=>{try{localStorage.removeItem(CLAVE);localStorage.removeItem(CLAVE+'-giro');localStorage.removeItem(CLAVE+'-k');localStorage.removeItem(CLAVE+'-v');localStorage.removeItem(CLAVE+'-t')}catch{}mio=null;girado=false;deQuien=null;$('quien').textContent='';$('admin').close();soloMio();cargar()};
 </script>
 </body>
 </html>
