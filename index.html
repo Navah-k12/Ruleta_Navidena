@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ruleta de Navidad</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:26px 14px;overflow-x:hidden;font-family:Georgia,serif;text-align:center;color:#fff8e7;
+ background:radial-gradient(ellipse at 50% 0,#24508f,#0b1d42 50%,#040a1c) fixed}
+.luces{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-around;border-top:3px solid #1d3a2a}
+.luces i{width:10px;height:16px;border-radius:50%;background:var(--c);box-shadow:0 0 12px 3px var(--c);animation:luz 1.4s infinite alternate;animation-delay:var(--d)}
+@keyframes luz{to{opacity:.3}}
+h1{color:#ffd566;font-size:clamp(1.4rem,7vw,2.2rem);overflow-wrap:anywhere}
+section{position:relative;width:100%;max-width:520px}
+h2{font-size:1.5rem;margin:8px 0}
+#nombres{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:12px 10px;margin-top:16px}
+button{min-height:48px;overflow-wrap:anywhere;font:bold 1rem Georgia,serif;cursor:pointer;border:0;border-radius:14px;padding:13px 8px;color:#fff;background:#0f6b3a;box-shadow:0 4px 0 #06351c}
+button:disabled{opacity:.6}
+.rueda{position:relative;width:min(100%,max(260px,calc(100svh - 220px)));aspect-ratio:1;margin:20px auto 0}
+canvas{width:100%;height:100%}
+.puntero{position:absolute;top:-14px;left:50%;translate:-50% 0;font-size:2.4rem;color:#ffd566;filter:drop-shadow(0 3px 3px #000);z-index:2}
+#girar{position:absolute;top:50%;left:50%;translate:-50% -50%;width:24%;aspect-ratio:1;border-radius:50%;border:4px solid #ffd566;background:#c8102e;padding:0;z-index:2}
+.tarjeta{background:#fff8e7;color:#5e0613;border:6px double #c8102e;border-radius:24px;padding:26px 18px;margin-top:16px;animation:entra .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes entra{from{opacity:0;transform:scale(.5)}}
+.regalo{font-size:4.5rem}
+strong{display:block;font-size:clamp(1.6rem,9vw,2.4rem);color:#0f6b3a;margin:12px 0;overflow-wrap:anywhere}
+.enlace{background:none;box-shadow:none;text-decoration:underline;color:#fff8e7;font-weight:normal}
+.caja{background:#fff8e7;color:#3b1a1a;border:4px double #c8102e;border-radius:20px;padding:clamp(14px,4vw,24px);box-shadow:0 12px 30px #0007;font-size:clamp(.95rem,3.8vw,1.1rem);line-height:1.45}
+.caja h2{color:#c8102e;margin-top:0}
+.caja ol{text-align:left;margin:12px 0;padding-left:1.5em}
+.caja li{margin-top:6px}
+.aviso{background:#c8102e18;border-radius:12px;padding:10px 12px;font-size:.92em}
+#estado{background:#fff8e7;color:#3b1a1a;border-radius:14px;padding:12px;font-size:clamp(1rem,4vw,1.15rem)}
+dialog{margin:auto;width:min(94vw,520px);max-height:90vh;overflow:auto;background:#fff8e7;color:#3b1a1a;border:4px double #c8102e;border-radius:20px;padding:20px 14px}
+dialog::backdrop{background:#000b}
+dialog button{margin-top:12px;width:100%}
+input{width:100%;font:inherit;padding:12px;border-radius:12px;border:2px solid #c8102e;margin-top:8px}
+table{width:100%;border-collapse:collapse;margin-top:10px;table-layout:fixed;overflow-wrap:anywhere}
+th,td{border-bottom:1px solid #c8102e44;padding:8px 4px;text-align:left}
+#mal{color:#c8102e;margin-top:8px}
+textarea{width:100%;font:inherit;padding:12px;margin:10px 0;border-radius:12px;border:2px solid #c8102e;resize:vertical}
+.ideas{background:#0f6b3a18;border-radius:14px;padding:12px;margin-bottom:12px}
+#susIdeas{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ver{display:block;margin-top:10px}
+.ver input{width:auto;margin:0}
+[hidden]{display:none}
+.copo{position:fixed;top:-30px;color:#fff;animation:cae linear infinite;pointer-events:none;opacity:.7}
+@keyframes cae{to{transform:translateY(110vh) rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="luces" id="luces"></div>
+<h1 id="hola">🎄 Intercambio de regalos 🎁</h1>
+<section id="elegir">
+ <div class="caja">
+  <h2>🎅 ¿Quién eres?</h2>
+  <p>Necesitas tu contraseña personal. Descubre en secreto a quién le vas a dar regalo:</p>
+  <ol>
+   <li><b>Toca tu nombre</b> en la lista de abajo.</li>
+   <li><b>Confirma</b> que eres tú.</li>
+   <li>Toca el botón <b>¡GIRAR!</b> de la ruleta.</li>
+   <li>El nombre que salga es <b>a quien le regalas</b>.</li>
+  </ol>
+  <p class="aviso">⚠️ Elige solo <b>tu</b> nombre: no podrás cambiarlo en este dispositivo. 🤫 No le digas a nadie quién te tocó.</p>
+ </div>
+ <div id="nombres"></div>
+</section>
+<section id="inicio" hidden>
+ <div class="caja">
+  <h2>✅ Ya participaste</h2>
+  <p>Tu regalo secreto ya está decidido. Puedes volver a verlo cuando quieras.</p>
+  <button id="verMio">🎁 Ver quién me tocó</button>
+ </div>
+</section>
+<section id="juego" hidden>
+ <p id="estado" aria-live="polite"></p>
+ <div class="rueda"><div class="puntero">▼</div><canvas id="ruleta" width="900" height="900"></canvas><button id="girar">¡GIRAR!</button></div>
+</section>
+<section id="visto" hidden>
+ <div class="tarjeta"><div class="regalo">🎁</div><p>Te toca regalarle a:</p><strong id="quien"></strong><div class="ideas"><b>💡 Le gustaría recibir:</b><p id="susIdeas" aria-live="polite"></p><button id="recargar">🔄 Actualizar ideas</button></div><p>¡Guarda el secreto! 🤫</p></div>
+ <button class="enlace" id="tapar">🏠 Regresar al inicio</button>
+</section>
+<section id="misDeseos" hidden>
+ <form class="caja" id="formDeseo">
+  <h2>📝 ¿Qué te gustaría que te regalen?</h2>
+  <p>Quien te regala podrá verlo y tener una idea. Puedes cambiarlo cuando quieras. No escribas direcciones ni teléfonos.</p>
+  <textarea id="deseo" maxlength="300" rows="4" aria-label="Tus ideas de regalo" placeholder="Ej.: una taza, calcetines, chocolates, color favorito azul…"></textarea>
+  <button>💾 Guardar mis ideas</button>
+  <p id="guardado" role="status"></p>
+ </form>
+</section>
+<dialog id="acceso">
+ <form id="formClave">
+  <h2 id="quienEs"></h2>
+  <p>Escribe tu contraseña de 12 caracteres. Respeta mayúsculas y minúsculas.</p>
+  <input id="clave" type="password" aria-label="Tu contraseña" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+  <label class="ver"><input type="checkbox" id="mostrarClave"> Mostrar contraseña</label>
+  <button id="entrarClave">Entrar</button>
+  <p id="malClave" role="alert"></p>
+  <button type="button" id="cancelar">Cancelar</button>
+ </form>
+</dialog>
+<button class="enlace" id="abrirAdmin">🔒 Admin</button>
+<dialog id="admin">
+ <h2>🔒 Panel de admin</h2>
+ <form id="entrar">
+  <input id="pass" type="password" placeholder="Contraseña" aria-label="Contraseña" autocomplete="current-password" required>
+  <button>Entrar</button>
+  <p id="mal" role="alert"></p>
+ </form>
+ <div id="panel" hidden>
+  <p id="revision"></p>
+  <table><thead><tr><th>Quién regala</th><th>A quién</th></tr></thead><tbody id="tabla"></tbody></table>
+  <button type="button" id="liberar">🔓 Liberar el nombre en este dispositivo</button>
+ </div>
+ <button type="button" id="cerrarAdmin">Cerrar</button>
+</dialog>
+<script>
+const $=id=>document.getElementById(id);
+const SECRETOS={"Zahory Ucan":["xlAZJ4kLKFTDtExIfyXduw==","5KNdRK3tQoiAKfq+","x65es1knykwcVkCJWYBWkDpdmfdTCER+VD5+0EmJR9VxyPnAoNIkwYJ5LdsmBBs7jiEzskf3Wpbfja5ulkFna/WfOzOI0SpV3HqNeUvojhQRYmFhT7bjNfSzlCJgK8LkPAoqK4217bMgNT3huABRr3xzkhSJZ6kO6gu+Itq3izgxUXxWE+SHQdWrS5tz/LC1"],"Kevin Ucan":["4SNqigNfw421KVoTcRl/Bw==","MEnehP/8mbfE/a1i","02amlz/Z97GpTJZP8EcUF9rVEdX/nc/CWeBHAzACGENcbhNddQJ+jFKz5TWp4Zh451ejl/pF+6FgPd2t6XX8sNyC5vJ+jDLxjg2qf1sHzDu9Tc/g7gsPXmKcSsrQLRR83GrEhDsx1CjoPthINBuvZ6+DqYVwkdOQ4AL+BaiHyPrc9QtcHd07RxR9fL1HV/b6GvE="],"Kenyi Ucan":["ZeJqsA0JhKl5FENZjKhQRg==","SP5i6HcznCYXO+9a","z6kAkl/9322MYkDuSSMxVPf7PM7oYtTixfxASHEv57w5WUK1+pN/Fnh2mBUR5lcjXTkqxyW1Ji8FwtAhgurFM8pBJPnL5KhO/SIbxCAPNQBc1bXl4MHC7VmsLm3LNnozYBC6prLfAClNdhe7KbK8LDcVrm7ppA8Zcz3KN1sIskTf0jS+ksJ7qaDQUs8="],"Sarai Oquendo":["jNKO13HpUaJ5/snCo02Mgw==","U7V8iHhw4UwoGYd2","tb06DBo8j85FVLa6MuLqOv746e9G8lD0CS/6dnRlkzM5cbo7oViB+Ri4QrMP4DMYG2RFQXppY9vmevPt2wAeiAfdymKVo+slp+J43833ji8EpmGRrnCxM3ei0VdxdthRj3YBjzv25acigS8Xo3mCXBnop4pzv8r27nI88sDntPa8FzjLqaa0sKMJI/op"],"Gameca Pinzon":["ARN33JKeVrpGflxr5dkwXA==","i9vzki9iME+hbpda","zFLUd6ptgaG1Q3u0Ugj110sEpeVCTQEVz3blPtiMknZiqabqdUTX3xLCQTEc1+wix6Beq8evC1facrNV+afgOyOr6bLds8gr32zoCsIhKvJHPSM6aUaw+VtyNApDXXg8hPr8RKXT/KbCvWn3SgEt4A/KFmqBPe4/nAbBV35W/qB8YQXH2GMnOOS5g6NJeOA="],"Fernanda Dominguez":["jYuX0isciMSkh+ayA+2sag==","yhvPltD2n7qGnUdR","eMKaD+D1yoIttnmAOG+eOJ/4h7cpNCRpSLOaA2XxrHDUHN54g0WN+Y6sajGW6POeGRO2cwV1eRGxEmeYiqDk5NPTohSvQ72UGHTrC8/4iwBWLVbu4ty36w4ouz2ymMWF06jiQ0X8GxlPDpIYC2DDAy/oUXe/owancIy9LizlT5ML6ywHyW20brRVXQ=="],"Axel Cauich":["VyjqENhxgu71hFF5iJPm8w==","8erOf8giPl1kFJEe","5gFzNeynxcnRqsCzJJnBH+/Fhr2lOmKpc8Q9MxXqoVKfywRn2rtha1i6jvaHgJ3Z3XRSGzTyHra4fFTvCGEToaGCtuhdJcJ8yqIdRcr0mC15dOF/H/o/VAi42q13N/JCLPvRCzH4hKFlTpCoi6HfSV8ybJ/M+Xb9NE5WNBO1oid8V/FRs8NQ3dZfx2UF"],"Bryan Navarrete":["8/ZbjvXheodPPHpiCQ3PTg==","qx3y/llFgskHxJys","ZeD3PR0XPNPQzyC4ibbsCSuyMHI9a1aJmijPkx5B36uYaL/ExSVmjNHvN7AJLMuZi8nnFjp7GqPXuwv0nimh+Qk4ZTcKOFuyq0ZJNFukb+5wjjYqaaH53v9gsp3rnASLUL5vPfYuZr/NyVtI/Xdueb7OyCIKAmZsdm5WE1Z14SAUA1Hyl6ApjoLXjg=="],"Diego Koyoc":["BTivyLUErORpuIxn1TtZVQ==","D09sJxMSvA4NAZhH","KyPmihOQYiB9xld7jzB5ViAAF1rMv5If4949fb5wmn8k6oP2O4zUYelYpOwToSEiDYtlF5FlOVQ0NooaQcLjAeKrVK4BYLNlxsRTCNDXmZxRCFhoaq1K6DaM9+LpB1g9GMwpLed73srhhFA3GKQ0ZrYD57RfxVloBvlUGvTU2lqnnNDXIHeAg6oWB8dc"],"Ainara Canche":["mLBP76PDoOcI6FwUC0k1JQ==","0/4oRYBpj0MlCyQm","0sDz7Hr9XF8wU277dXqfuU8GUuVsWI+tXaIyHummwnlN/Qm99qLW38fWKZ92llnn9rFXNErtWsjPWdOCgZw45EVK2bc8pGgfBGMLSVYLyf5YF4Jsra/LjGRxi3cUtIAFQQGUptMQRTG7hSEshAnL8CVr3mn2ag6B3hCEodg6UAFy2wBR6xLXWbXXYw=="],"Cristobal Canche":["likfM8rREuSfuG+peTpUWA==","+doCIKz73dqC9+LP","hWfzwz6A2MQ8bpPDypu7XyY2PUQlf9LMOyJrQd9Thsjf6UxfSL6EszKfbFkrYEYHi8i7T1n7qAWjZ7nKG2Q0VzVUS1Z6cQpWYgg2tL1KMD1vOQkcVJ9qu+qqiVOo68m5ghQ5HMVhHOuhq8tXj7cv8ZAOfZknRv1JfTazls94ugGQIcqg8bre2Min"],"Barisha Diaz":["vxBe14FXTHYKwsFTXCnU4g==","iHK5LdaJSMi/5sMK","frEgUdmna6aZmsv8Qjxzwq9uxas1dJ/+QIOgD0ZvbxGPGCqj1TQcT2KOGhyjoIVv72HFBWix7NyAk+i2aY1spjKhmo3O+j5yD1dfoMOCk0sBCy7CaAMyHhH75y4LZdvYjbom2e0aJjfE1DhJ5+N1PkkpKYtU4jHD9SumzLe+rWwg1GnK9AbqQdog"]};
+const CLAVE='regalo-90542153d37a';
+// cada destinatario va cifrado con la contraseña de su dueño
+const pares=Object.keys(SECRETOS).map(n=>[n,null]);
+async function descifrar([s,iv,c],texto){
+ const b=x=>Uint8Array.from(atob(x),l=>l.charCodeAt(0));
+ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(texto),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b(s),iterations:600000},k,{name:'AES-GCM',length:256},false,['decrypt']);
+ return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(iv)},key,b(c)))
+}
+let llaves=null;
+const aBytes=x=>Uint8Array.from(atob(x),l=>l.charCodeAt(0));
+const llave=(k,uso)=>crypto.subtle.importKey('raw',aBytes(k),'AES-GCM',false,[uso]);
+// las ideas se guardan cifradas: solo las leen su autor y quien le regala
+async function sellar(texto,k){
+ const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await llave(k,'encrypt'),new TextEncoder().encode(texto)));
+ return 'v1:'+btoa(String.fromCharCode(...iv,...c))
+}
+async function abrir(v,k){
+ if(!v)return '';const b=aBytes(v.slice(3));
+ return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},await llave(k,'decrypt'),b.slice(12)))
+}
+let mio=null;try{mio=localStorage.getItem(CLAVE);const d=JSON.parse(localStorage.getItem(CLAVE+'-k')),p=pares.find(x=>x[0]===mio);if(p&&d&&d.v===SECRETOS[mio][1]){p[1]=d.r;llaves=d}else{mio=null;localStorage.removeItem(CLAVE+'-giro')}}catch{}
+let angulo=0,girando=false,lista=[],girado=false;
+try{girado=localStorage.getItem(CLAVE+'-giro')==='1'}catch{}
+const c=$('ruleta').getContext('2d'),COLORES=['#c8102e','#0f6b3a','#fff3d6','#8e0b22','#1c9455','#e8b23a'];
+function ver(id){for(const s of ['elegir','inicio','juego','visto'])$(s).hidden=s!==id;$('misDeseos').hidden=id==='elegir';if(id!=='elegir')cargarMio();if(id==='visto')cargarSuyas()}
+
+// deseos compartidos (Firebase)
+const BASE='https://ruletanavidena-b0471-default-rtdb.firebaseio.com/deseos/';
+async function nube(nombre,opciones={}){
+ const r=await fetch(BASE+encodeURIComponent(nombre)+'.json',{cache:'no-store',signal:AbortSignal.timeout(10000),...opciones});
+ if(!r.ok)throw Error(r.status);return r.json()
+}
+let deQuien=null,editado=false;
+async function cargarMio(){
+ const n=mio;if(deQuien===n)return;deQuien=n;editado=false;$('deseo').value='';$('guardado').textContent='';
+ try{const t=await abrir(await nube(n),llaves.mk);if(mio===n&&!editado)$('deseo').value=t||''}
+ catch{deQuien=null;if(mio===n)$('guardado').textContent='No se pudieron cargar tus ideas. Revisa tu conexión y recarga.'}
+}
+async function cargarSuyas(){
+ const n=$('quien').textContent;$('susIdeas').textContent='Cargando…';
+ let t;try{t=await abrir(await nube(n),llaves.sk)||'Todavía no ha escrito sus ideas. Vuelve a revisar más tarde.'}catch{t='No se pudieron cargar. Toca «Actualizar ideas».'}
+ if($('quien').textContent===n)$('susIdeas').textContent=t
+}
+$('recargar').onclick=cargarSuyas;
+$('deseo').oninput=()=>{editado=true;$('guardado').textContent=''};
+$('formDeseo').onsubmit=async e=>{
+ e.preventDefault();const n=mio,t=$('deseo').value.trim();$('guardado').textContent='Guardando…';
+ try{await nube(n,t?{method:'PUT',body:JSON.stringify(await sellar(t,llaves.mk))}:{method:'DELETE'});$('guardado').textContent=t?'✅ ¡Guardado!':'✅ Ideas borradas'}
+ catch{$('guardado').textContent='❌ No se pudo guardar. Inténtalo de nuevo.'}
+};
+function dibujar(){
+ const p=2*Math.PI/lista.length;c.clearRect(0,0,900,900);c.save();c.translate(450,450);
+ c.beginPath();c.arc(0,0,448,0,7);c.fillStyle='#b8860b';c.fill();
+ c.save();c.rotate(angulo);
+ lista.forEach((n,i)=>{
+  let col=COLORES[i%6];if(i===lista.length-1&&i%6===0)col=COLORES[1];
+  c.beginPath();c.moveTo(0,0);c.arc(0,0,418,i*p,(i+1)*p);c.fillStyle=col;c.fill();c.strokeStyle='#ffd566';c.lineWidth=3;c.stroke();
+  c.save();c.rotate((i+.5)*p);c.fillStyle=col==='#fff3d6'||col==='#e8b23a'?'#5e0613':'#fff';
+  c.font='bold 36px Georgia,serif';c.textAlign='right';c.textBaseline='middle';c.fillText(n,400,0,285);c.restore()
+ });
+ c.restore();
+ for(let i=0;i<24;i++){const a=i*Math.PI/12;c.beginPath();c.arc(433*Math.cos(a),433*Math.sin(a),9,0,7);c.fillStyle=(i+(Date.now()/400|0))%2?'#fffbe0':'#ffcf40';c.fill()}
+ c.restore()
+}
+function cargar(){
+ const p=pares.find(x=>x[0]===mio);
+ if(!p){$('hola').textContent='🎄 Intercambio de regalos 🎁';ver('elegir');return}
+ $('hola').textContent=`🎄 ¡Hola, ${p[0]}!`;
+ if(girado){ver('inicio');return}
+ $('estado').textContent='Toca ¡GIRAR! para saber a quién le vas a regalar';
+ lista=pares.map(x=>x[0]).filter(n=>n!==p[0]);angulo=0;girando=false;$('girar').disabled=false;ver('juego');dibujar()
+}
+function girar(){
+ const p=pares.find(x=>x[0]===mio);if(!p||girando)return;
+ girando=true;$('girar').disabled=true;
+ girado=true;try{localStorage.setItem(CLAVE+'-giro','1')}catch{}$('estado').textContent='✨ La magia está decidiendo…';
+ const V=2*Math.PI,s=V/lista.length,meta=-Math.PI/2-(lista.indexOf(p[1])+.2+Math.random()*.6)*s;
+ const fin=V*6+((meta%V)+V)%V,t0=performance.now();
+ (function paso(t){
+  const k=Math.max(0,Math.min(1,(t-t0)/5000));angulo=fin*(1-Math.pow(1-k,4));dibujar();
+  if(k<1)return requestAnimationFrame(paso);
+  $('estado').textContent=`🎉 ¡${p[1]}!`;
+  setTimeout(()=>{$('quien').textContent=p[1];ver('visto');nevar(60,'🎉')},1200)
+ })(t0)
+}
+for(const [n] of pares){
+ const b=document.createElement('button');b.textContent=n;
+ b.onclick=()=>pedirClave(n);
+ $('nombres').append(b)
+}
+let elegido=null;
+function pedirClave(n){elegido=n;$('quienEs').textContent='🔑 '+n;$('clave').value='';$('clave').type='password';$('mostrarClave').checked=false;$('malClave').textContent='';$('entrarClave').disabled=false;$('acceso').showModal()}
+$('mostrarClave').onchange=()=>{$('clave').type=$('mostrarClave').checked?'text':'password'};
+$('cancelar').onclick=()=>$('acceso').close();
+$('acceso').onclose=()=>{elegido=null;$('clave').value=''};
+$('formClave').onsubmit=async e=>{
+ e.preventDefault();const n=elegido;if(!n||$('entrarClave').disabled)return;
+ $('entrarClave').disabled=true;$('malClave').textContent='Comprobando…';
+ let r;try{r=await descifrar(SECRETOS[n],$('clave').value.trim())}catch{if(elegido===n){$('malClave').textContent='Contraseña incorrecta';$('entrarClave').disabled=false}return}
+ if(elegido!==n)return;
+ llaves=JSON.parse(r);r=llaves.r;llaves.v=SECRETOS[n][1];deQuien=null;
+ let antes=null;try{antes=localStorage.getItem(CLAVE)}catch{}
+ if(antes!==n){girado=false;try{localStorage.removeItem(CLAVE+'-giro')}catch{}}
+ pares.find(x=>x[0]===n)[1]=r;mio=n;try{localStorage.setItem(CLAVE,n);localStorage.setItem(CLAVE+'-k',JSON.stringify(llaves))}catch{}
+ $('acceso').close();cargar()
+};
+$('girar').onclick=girar;
+$('verMio').onclick=()=>{const p=pares.find(x=>x[0]===mio);if(p){$('quien').textContent=p[1];ver('visto')}};
+$('tapar').onclick=()=>{$('quien').textContent='';cargar()};
+function nevar(num,txt){for(let i=0;i<num;i++){const s=document.createElement('span');s.className='copo';s.textContent=txt;const f=txt==='❄';s.style.cssText=`left:${Math.random()*100}vw;font-size:${8+Math.random()*18}px;animation-duration:${f?6+Math.random()*9:2+Math.random()*3}s;animation-delay:${f?-Math.random()*12:Math.random()}s;animation-iteration-count:${f?'infinite':1};animation-fill-mode:forwards`;document.body.append(s)}}
+for(let i=0;i<18;i++){const l=document.createElement('i');l.style.setProperty('--c',['#ff3b4e','#3dff8b','#ffd23f','#4fb7ff'][i%4]);l.style.setProperty('--d',(i%4)*.35+'s');$('luces').append(l)}
+nevar(35,'❄');
+cargar();
+
+// panel de admin
+const ADMIN=["JPpo/dqWIh3tqc3oDukzGw==","7RzPjNQFT6T/1kfs","8So3EfCdDm6x7D2gI0ARSuJw7vRHpprmIZNB7a9dod2Cd8gbx8bLViU3QfVasfe682oaFx/PbgQTobwYQPOBNYSX/ILDiUtJej575L8iTx5DJEv2+PkqUgJdajG6QFAvGLrZELs4oTAxqVn7pp5HM7J5KtRkVXzv2+SVPO6s7S2zANLpatbBSpLxZbGmgiPVqIVCqG0/7RMg5md5MCY1GOXuNb5p8FYWRWkgURESHHRYrX7T8t8N3P31KOgsq5SLQ0bQBFhM+egU7QOFM3Rs3xH8zc+4kGkj3OAysR8nrXII6g4By2e1EuGfbVOil+uvcMBjT4Srq7Qci0bxGj5VU1N3W1YQAyk4gpm43EWub8L03MNw0RfzlhcASNim8LDT5X/BpoxR04A3fdbbfap9z6ROZ3JSfVVGW/WQW2DXKlFeNBj2GuYM2+0v2YM9yZ3Fc9F9AeqYIcBKjr1DRucgMoa9OfkBu5Th4T6vt7Jtngi2lMQZ2omKO2R1AtPS/iHo+/7LUpJk3l+ZNijVZ2DEa4di4aROfSvfgl0V+eA0Rxsfbx0="];
+function limpiar(){$('tabla').replaceChildren();$('revision').textContent='';$('pass').value='';$('mal').textContent='';$('panel').hidden=true;$('entrar').hidden=false}
+$('abrirAdmin').onclick=()=>{limpiar();$('admin').showModal()};
+$('cerrarAdmin').onclick=()=>$('admin').close();
+$('admin').onclose=limpiar;
+$('entrar').onsubmit=async e=>{
+ e.preventDefault();$('mal').textContent='Comprobando…';
+ let todos;try{todos=JSON.parse(await descifrar(ADMIN,$('pass').value))}catch{$('mal').textContent='Contraseña incorrecta';return}
+ if(!$('admin').open)return;
+ limpiar();$('entrar').hidden=true;$('panel').hidden=false;
+ for(const par of todos){const tr=document.createElement('tr');for(const n of par){const td=document.createElement('td');td.textContent=n;tr.append(td)}$('tabla').append(tr)}
+ const bien=new Set(todos.map(p=>p[0])).size===todos.length&&new Set(todos.map(p=>p[1])).size===todos.length&&todos.every(p=>p[0]!==p[1]&&todos.some(q=>q[1]===p[0]));
+ $('revision').textContent=bien?`✅ Sin errores: ${todos.length} personas, todas dan y reciben un regalo.`:'⚠️ Hay un error en el sorteo.'
+};
+$('liberar').onclick=()=>{try{localStorage.removeItem(CLAVE);localStorage.removeItem(CLAVE+'-giro');localStorage.removeItem(CLAVE+'-k')}catch{}mio=null;girado=false;deQuien=null;$('quien').textContent='';$('admin').close();cargar()};
+</script>
+</body>
+</html>
