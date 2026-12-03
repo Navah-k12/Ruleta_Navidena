@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Navidad 2026 · Nuestra reunión</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0b1d42;font-family:Georgia,serif;color:#fff8e7}
+#escena{position:fixed;inset:0}
+.nombre{font:bold 13px Georgia,serif;color:#fff8e7;background:rgba(11,29,66,.82);border:1px solid #ffd566;border-radius:10px;padding:3px 9px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#panel{position:fixed;top:14px;left:50%;transform:translateX(-50%);text-align:center;padding:14px 22px 16px;border-radius:18px;background:rgba(6,20,48,.78);border:2px solid #ffd566;box-shadow:0 8px 30px rgba(0,0,0,.45);backdrop-filter:blur(4px);width:min(94vw,560px)}
+h1{color:#ffd566;font-size:clamp(1.2rem,5vw,1.9rem)}
+.fecha{margin:4px 0 10px;font-size:clamp(.9rem,3.6vw,1.1rem)}
+#cuenta{display:flex;justify-content:center;gap:clamp(6px,2vw,14px)}
+.caja{min-width:clamp(58px,17vw,90px);padding:8px 4px;border-radius:12px;background:#8e0b22;box-shadow:0 4px 0 #4a0512}
+.caja b{display:block;font-size:clamp(1.4rem,6vw,2.2rem);font-variant-numeric:tabular-nums}
+.caja small{font-size:.75rem;letter-spacing:.05em;text-transform:uppercase;color:#ffe3b0}
+#listo{display:none;font-size:clamp(1.3rem,5vw,1.8rem);color:#ffd566}
+#ayuda{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);font-size:.8rem;opacity:.75;text-align:center}
+#entrada{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at 50% 0,#24508f,#0b1d42 55%,#040a1c)}
+#entrada form{width:min(100%,380px);display:flex;flex-direction:column;gap:12px;padding:24px;border-radius:18px;background:rgba(6,20,48,.85);border:2px solid #ffd566;text-align:center}
+#entrada select,#entrada input,#entrada button{min-height:48px;font:1rem Georgia,serif;border-radius:12px;padding:10px 12px;border:1px solid #ffd566;background:#fff8e7;color:#0b1d42}
+#entrada button{border:0;font-weight:bold;color:#fff;background:#0f6b3a;box-shadow:0 4px 0 #06351c;cursor:pointer}
+#entrada button:disabled{opacity:.6}
+#error{min-height:1.2em;color:#ffb3b3}
+.oculto{display:none!important}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="entrada"><form id="login">
+ <h1>🎄 Navidad 2026</h1>
+ <p>Elige tu nombre y escribe tu contraseña</p>
+ <select id="quien" required><option value="">— ¿Quién eres? —</option></select>
+ <input id="clave" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+ <button id="entrar">Entrar</button>
+ <p id="error" role="alert"></p>
+</form></div>
+<div id="escena" class="oculto"></div>
+<div id="panel" class="oculto">
+ <h1>🎄 Reunión de Navidad 🎄</h1>
+ <p class="fecha">Viernes 25 de diciembre de 2026</p>
+ <div id="cuenta">
+  <div class="caja"><b id="d">--</b><small>días</small></div>
+  <div class="caja"><b id="h">--</b><small>horas</small></div>
+  <div class="caja"><b id="m">--</b><small>min</small></div>
+  <div class="caja"><b id="s">--</b><small>seg</small></div>
+ </div>
+ <p id="listo">🎅 ¡Hoy es el día! ¡Feliz Navidad! 🎁</p>
+</div>
+<p id="ayuda" class="oculto">Arrastra para girar · rueda o pellizco para acercar</p>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+
+// ---------- Acceso con contraseña ----------
+// Mismos datos cifrados que la página del grupo. Solo sirven para probar la
+// contraseña: el texto que se abre se descarta y nunca se muestra.
+const SECRETOS={"Zahory Ucan":["xlAZJ4kLKFTDtExIfyXduw==","5KNdRK3tQoiAKfq+","x65es1knykwcVkCJWYBWkDpdmfdTCER+VD5+0EmJR9VxyPnAoNIkwYJ5LdsmBBs7jiEzskf3Wpbfja5ulkFna/WfOzOI0SpV3HqNeUvojhQRYmFhT7bjNfSzlCJgK8LkPAoqK4217bMgNT3huABRr3xzkhSJZ6kO6gu+Itq3izgxUXxWE+SHQdWrS5tz/LC1"],"Kevin Ucan":["4SNqigNfw421KVoTcRl/Bw==","MEnehP/8mbfE/a1i","02amlz/Z97GpTJZP8EcUF9rVEdX/nc/CWeBHAzACGENcbhNddQJ+jFKz5TWp4Zh451ejl/pF+6FgPd2t6XX8sNyC5vJ+jDLxjg2qf1sHzDu9Tc/g7gsPXmKcSsrQLRR83GrEhDsx1CjoPthINBuvZ6+DqYVwkdOQ4AL+BaiHyPrc9QtcHd07RxR9fL1HV/b6GvE="],"Kenyi Ucan":["ZeJqsA0JhKl5FENZjKhQRg==","SP5i6HcznCYXO+9a","z6kAkl/9322MYkDuSSMxVPf7PM7oYtTixfxASHEv57w5WUK1+pN/Fnh2mBUR5lcjXTkqxyW1Ji8FwtAhgurFM8pBJPnL5KhO/SIbxCAPNQBc1bXl4MHC7VmsLm3LNnozYBC6prLfAClNdhe7KbK8LDcVrm7ppA8Zcz3KN1sIskTf0jS+ksJ7qaDQUs8="],"Sarai Oquendo":["jNKO13HpUaJ5/snCo02Mgw==","U7V8iHhw4UwoGYd2","tb06DBo8j85FVLa6MuLqOv746e9G8lD0CS/6dnRlkzM5cbo7oViB+Ri4QrMP4DMYG2RFQXppY9vmevPt2wAeiAfdymKVo+slp+J43833ji8EpmGRrnCxM3ei0VdxdthRj3YBjzv25acigS8Xo3mCXBnop4pzv8r27nI88sDntPa8FzjLqaa0sKMJI/op"],"Gameca Pinzon":["ARN33JKeVrpGflxr5dkwXA==","i9vzki9iME+hbpda","zFLUd6ptgaG1Q3u0Ugj110sEpeVCTQEVz3blPtiMknZiqabqdUTX3xLCQTEc1+wix6Beq8evC1facrNV+afgOyOr6bLds8gr32zoCsIhKvJHPSM6aUaw+VtyNApDXXg8hPr8RKXT/KbCvWn3SgEt4A/KFmqBPe4/nAbBV35W/qB8YQXH2GMnOOS5g6NJeOA="],"Fernanda Dominguez":["jYuX0isciMSkh+ayA+2sag==","yhvPltD2n7qGnUdR","eMKaD+D1yoIttnmAOG+eOJ/4h7cpNCRpSLOaA2XxrHDUHN54g0WN+Y6sajGW6POeGRO2cwV1eRGxEmeYiqDk5NPTohSvQ72UGHTrC8/4iwBWLVbu4ty36w4ouz2ymMWF06jiQ0X8GxlPDpIYC2DDAy/oUXe/owancIy9LizlT5ML6ywHyW20brRVXQ=="],"Axel Cauich":["VyjqENhxgu71hFF5iJPm8w==","8erOf8giPl1kFJEe","5gFzNeynxcnRqsCzJJnBH+/Fhr2lOmKpc8Q9MxXqoVKfywRn2rtha1i6jvaHgJ3Z3XRSGzTyHra4fFTvCGEToaGCtuhdJcJ8yqIdRcr0mC15dOF/H/o/VAi42q13N/JCLPvRCzH4hKFlTpCoi6HfSV8ybJ/M+Xb9NE5WNBO1oid8V/FRs8NQ3dZfx2UF"],"Bryan Navarrete":["8/ZbjvXheodPPHpiCQ3PTg==","qx3y/llFgskHxJys","ZeD3PR0XPNPQzyC4ibbsCSuyMHI9a1aJmijPkx5B36uYaL/ExSVmjNHvN7AJLMuZi8nnFjp7GqPXuwv0nimh+Qk4ZTcKOFuyq0ZJNFukb+5wjjYqaaH53v9gsp3rnASLUL5vPfYuZr/NyVtI/Xdueb7OyCIKAmZsdm5WE1Z14SAUA1Hyl6ApjoLXjg=="],"Diego Koyoc":["BTivyLUErORpuIxn1TtZVQ==","D09sJxMSvA4NAZhH","KyPmihOQYiB9xld7jzB5ViAAF1rMv5If4949fb5wmn8k6oP2O4zUYelYpOwToSEiDYtlF5FlOVQ0NooaQcLjAeKrVK4BYLNlxsRTCNDXmZxRCFhoaq1K6DaM9+LpB1g9GMwpLed73srhhFA3GKQ0ZrYD57RfxVloBvlUGvTU2lqnnNDXIHeAg6oWB8dc"],"Ainara Canche":["mLBP76PDoOcI6FwUC0k1JQ==","0/4oRYBpj0MlCyQm","0sDz7Hr9XF8wU277dXqfuU8GUuVsWI+tXaIyHummwnlN/Qm99qLW38fWKZ92llnn9rFXNErtWsjPWdOCgZw45EVK2bc8pGgfBGMLSVYLyf5YF4Jsra/LjGRxi3cUtIAFQQGUptMQRTG7hSEshAnL8CVr3mn2ag6B3hCEodg6UAFy2wBR6xLXWbXXYw=="],"Cristobal Canche":["likfM8rREuSfuG+peTpUWA==","+doCIKz73dqC9+LP","hWfzwz6A2MQ8bpPDypu7XyY2PUQlf9LMOyJrQd9Thsjf6UxfSL6EszKfbFkrYEYHi8i7T1n7qAWjZ7nKG2Q0VzVUS1Z6cQpWYgg2tL1KMD1vOQkcVJ9qu+qqiVOo68m5ghQ5HMVhHOuhq8tXj7cv8ZAOfZknRv1JfTazls94ugGQIcqg8bre2Min"],"Barisha Diaz":["vxBe14FXTHYKwsFTXCnU4g==","iHK5LdaJSMi/5sMK","frEgUdmna6aZmsv8Qjxzwq9uxas1dJ/+QIOgD0ZvbxGPGCqj1TQcT2KOGhyjoIVv72HFBWix7NyAk+i2aY1spjKhmo3O+j5yD1dfoMOCk0sBCy7CaAMyHhH75y4LZdvYjbom2e0aJjfE1DhJ5+N1PkkpKYtU4jHD9SumzLe+rWwg1GnK9AbqQdog"]};
+async function probar([s,iv,c],texto){
+ const b=x=>Uint8Array.from(atob(x),l=>l.charCodeAt(0));
+ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(texto),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b(s),iterations:600000},k,{name:'AES-GCM',length:256},false,['decrypt']);
+ try{await crypto.subtle.decrypt({name:'AES-GCM',iv:b(iv)},key,b(c));return true}catch{return false}
+}
+const $=id=>document.getElementById(id);
+for(const n of Object.keys(SECRETOS)){const o=document.createElement('option');o.value=o.textContent=n;$('quien').append(o)}
+$('login').onsubmit=async e=>{
+ e.preventDefault();const n=$('quien').value,p=$('clave').value;if(!SECRETOS[n]||!p)return;
+ $('entrar').disabled=true;$('entrar').textContent='Revisando…';$('error').textContent='';
+ const ok=await probar(SECRETOS[n],p);$('clave').value='';
+ if(!ok){$('entrar').disabled=false;$('entrar').textContent='Entrar';$('error').textContent='Contraseña incorrecta';return}
+ $('entrada').remove();for(const id of ['escena','panel','ayuda'])$(id).classList.remove('oculto');
+ iniciar();
+};
+
+function iniciar(){
+// Solo nombres. Sin datos de quién da o recibe regalo.
+const NOMBRES=["Zahory Ucan","Kevin Ucan","Kenyi Ucan","Sarai Oquendo","Gameca Pinzon","Fernanda Dominguez","Axel Cauich","Bryan Navarrete","Diego Koyoc","Ainara Canche","Cristobal Canche","Barisha Diaz"];
+
+// ---------- Contador ----------
+const META=new Date(2026,11,25,0,0,0); // 25 dic 2026, 00:00 hora local
+const dos=n=>String(n).padStart(2,'0');
+function contar(){
+ const r=META-Date.now();
+ if(r<=0){$('cuenta').style.display='none';$('listo').style.display='block';return}
+ const t=Math.floor(r/1000);
+ $('d').textContent=Math.floor(t/86400);$('h').textContent=dos(Math.floor(t/3600)%24);
+ $('m').textContent=dos(Math.floor(t/60)%60);$('s').textContent=dos(t%60);
+}
+contar();setInterval(contar,1000);
+
+// ---------- Escena ----------
+const cont=$('escena');
+const ren=new THREE.WebGLRenderer({antialias:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
+cont.append(ren.domElement);
+const etiq=new CSS2DRenderer();etiq.domElement.style.cssText='position:absolute;top:0;pointer-events:none';cont.append(etiq.domElement);
+
+const esc=new THREE.Scene();
+esc.background=new THREE.Color('#0b1d42');esc.fog=new THREE.Fog('#0b1d42',60,110);
+
+// Cámara isométrica (ortográfica, 45° y ~35°)
+const cam=new THREE.OrthographicCamera(-1,1,1,-1,0.1,300);
+cam.position.set(40,33,40);cam.lookAt(0,0,0);
+const ctl=new OrbitControls(cam,ren.domElement);
+ctl.enableDamping=true;ctl.enablePan=false;ctl.minZoom=.6;ctl.maxZoom=2.5;
+ctl.minPolarAngle=ctl.maxPolarAngle=Math.acos(33/Math.hypot(40,33,40)); // fija el ángulo isométrico
+ctl.target.set(0,2,0);
+
+function ajustar(){
+ const w=innerWidth,h=innerHeight,a=w/h,v=a<1?20/a*.9:20;
+ cam.left=-v*a;cam.right=v*a;cam.top=v;cam.bottom=-v;cam.updateProjectionMatrix();
+ ren.setSize(w,h);etiq.setSize(w,h);
+}
+addEventListener('resize',ajustar);ajustar();
+
+// Luces
+esc.add(new THREE.HemisphereLight('#bcd4ff','#2a3550',1.1));
+const sol=new THREE.DirectionalLight('#fff1d8',1.6);sol.position.set(20,35,12);sol.castShadow=true;
+sol.shadow.mapSize.set(2048,2048);Object.assign(sol.shadow.camera,{left:-30,right:30,top:30,bottom:-30});
+esc.add(sol);
+
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
+const caja=(w,h,d,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.castShadow=m.receiveShadow=true;return m};
+
+// Suelo nevado
+const suelo=new THREE.Mesh(new THREE.CylinderGeometry(26,27,2,48),mat('#eef4ff'));
+suelo.position.y=-1;suelo.receiveShadow=true;esc.add(suelo);
+const plaza=new THREE.Mesh(new THREE.CylinderGeometry(13,13,.1,48),mat('#c9d6ea'));plaza.position.y=.05;plaza.receiveShadow=true;esc.add(plaza);
+
+// Árbol central
+const arbol=new THREE.Group();esc.add(arbol);
+const tronco=new THREE.Mesh(new THREE.CylinderGeometry(.6,.8,2,10),mat('#6b3e1f'));tronco.position.y=1;tronco.castShadow=true;arbol.add(tronco);
+[[4.2,4,2.6],[3.4,3.6,4.8],[2.5,3.2,6.8],[1.6,2.6,8.6]].forEach(([r,h,y])=>{
+ const c=new THREE.Mesh(new THREE.ConeGeometry(r,h,10),mat('#0f6b3a'));c.position.y=y;c.castShadow=true;arbol.add(c);
+});
+const estrella=new THREE.Mesh(new THREE.OctahedronGeometry(.75),new THREE.MeshStandardMaterial({color:'#ffd566',emissive:'#ffb800',emissiveIntensity:1.3}));
+estrella.position.y=10.4;arbol.add(estrella);
+const luzEstrella=new THREE.PointLight('#ffd27a',30,25);luzEstrella.position.y=10;arbol.add(luzEstrella);
+
+// Esferas que brillan
+const esferas=[],COL=['#ff3355','#ffd566','#4fd1ff','#ffffff','#ff8a2b'];
+for(let i=0;i<46;i++){
+ const y=2+Math.random()*7.4,r=(10-y)*.42+.25,a=Math.random()*Math.PI*2;
+ const m=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),new THREE.MeshStandardMaterial({color:COL[i%5],emissive:COL[i%5],emissiveIntensity:.8}));
+ m.position.set(Math.cos(a)*r,y,Math.sin(a)*r);m.userData.f=Math.random()*6;arbol.add(m);esferas.push(m);
+}
+
+// Regalos decorativos (sin nombres)
+const REG=[['#c8102e','#ffd566'],['#1c9455','#fff3d6'],['#2a5bd7','#ffd566'],['#e8b23a','#c8102e'],['#8e0b22','#ffffff']];
+for(let i=0;i<9;i++){
+ const [c,l]=REG[i%5],s=.7+Math.random()*.6,a=i/9*Math.PI*2+.3,g=new THREE.Group();
+ g.add(caja(s,s,s,c));const l1=caja(s+.02,s+.02,s*.18,l),l2=caja(s*.18,s+.02,s+.02,l);g.add(l1,l2);
+ g.position.set(Math.cos(a)*(3.6+Math.random()*.8),s/2+.1,Math.sin(a)*(3.6+Math.random()*.8));g.rotation.y=Math.random()*3;esc.add(g);
+}
+
+// Casitas y pinos alrededor
+function casita(x,z,c,rot){
+ const g=new THREE.Group();g.add(caja(4,3,3.4,c).translateY(1.5));
+ const t=new THREE.Mesh(new THREE.ConeGeometry(3.3,2.2,4),mat('#f6f9ff'));t.rotation.y=Math.PI/4;t.position.y=4.1;t.castShadow=true;g.add(t);
+ const v=new THREE.Mesh(new THREE.PlaneGeometry(.9,.9),new THREE.MeshStandardMaterial({color:'#ffd27a',emissive:'#ffb347',emissiveIntensity:1}));
+ v.position.set(0,1.8,1.71);g.add(v);const p=caja(.9,1.6,.1,'#5a2e12');p.position.set(-1.1,.8,1.72);g.add(p);
+ g.position.set(x,0,z);g.rotation.y=rot;esc.add(g);
+}
+casita(-17,-12,'#a8323a',Math.PI/5);casita(16,-14,'#2f6f8f',-Math.PI/5);casita(-19,9,'#7a5a2c',Math.PI*.6);
+function pino(x,z,s){
+ const g=new THREE.Group();
+ [[1.4,2.4,1.6],[1,2,2.9],[.6,1.6,4]].forEach(([r,h,y])=>{const c=new THREE.Mesh(new THREE.ConeGeometry(r*s,h*s,8),mat('#14593a'));c.position.y=y*s;c.castShadow=true;g.add(c)});
+ const n=new THREE.Mesh(new THREE.ConeGeometry(.45*s,.7*s,8),mat('#ffffff'));n.position.y=4.8*s;g.add(n);
+ g.position.set(x,0,z);esc.add(g);
+}
+[[-22,0],[21,4],[18,14],[-12,-20],[5,-22],[-6,21],[10,20],[22,-5],[-22,-6],[0,-17]].forEach(([x,z])=>pino(x,z,.9+Math.random()*.5));
+
+// Muñeco de nieve
+const mn=new THREE.Group();[[1.3,1.3],[.95,3.2],[.65,4.6]].forEach(([r,y])=>{const b=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat('#ffffff'));b.position.y=y;b.castShadow=true;mn.add(b)});
+const nariz=new THREE.Mesh(new THREE.ConeGeometry(.12,.6,8),mat('#ff7a1a'));nariz.rotation.x=Math.PI/2;nariz.position.set(0,4.6,.85);mn.add(nariz);
+const som=caja(1,.8,1,'#1a1a1a');som.position.y=5.5;mn.add(som);mn.position.set(18,0,-4);esc.add(mn);
+
+// ---------- Avatares ----------
+const PIEL=['#f1c9a5','#d9a47a','#b97a4f','#8d5a3b','#e8b896'];
+const ROPA=['#c8102e','#1c9455','#2a5bd7','#e8b23a','#8e44ad','#e0567a','#0f6b3a','#d35400','#16a085','#b03a2e','#2e86c1','#f39c12'];
+const PELO=['#2b1a10','#5a3a1e','#1a1a1a','#8a5a2b','#3d2314'];
+const avatares=[];
+NOMBRES.forEach((nom,i)=>{
+ const g=new THREE.Group(),a=i/NOMBRES.length*Math.PI*2,R=9;
+ const ropa=ROPA[i%ROPA.length],piel=PIEL[i%PIEL.length];
+ const cuerpo=new THREE.Mesh(new THREE.CylinderGeometry(.55,.75,1.8,12),mat(ropa));cuerpo.position.y=1.5;cuerpo.castShadow=true;g.add(cuerpo);
+ [-.3,.3].forEach(x=>{const p=caja(.32,.7,.36,'#2b2b3a');p.position.set(x,.35,0);g.add(p)});
+ [-.75,.75].forEach(x=>{const b=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.8,4,8),mat(ropa));b.position.set(x,1.6,0);b.rotation.z=x>0?-.3:.3;b.castShadow=true;g.add(b)});
+ const cab=new THREE.Mesh(new THREE.SphereGeometry(.6,16,12),mat(piel));cab.position.y=2.95;cab.castShadow=true;g.add(cab);
+ const pelo=new THREE.Mesh(new THREE.SphereGeometry(.63,16,12,0,Math.PI*2,0,Math.PI/2.2),mat(PELO[i%PELO.length]));pelo.position.y=3;pelo.rotation.x=-.25;g.add(pelo);
+ [-.2,.2].forEach(x=>{const o=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),mat('#111'));o.position.set(x,3,.55);g.add(o)});
+ // Gorro navideño
+ const gorro=new THREE.Mesh(new THREE.ConeGeometry(.55,1.1,12),mat('#c8102e'));gorro.position.set(0,3.75,-.05);gorro.rotation.x=-.25;g.add(gorro);
+ const borde=new THREE.Mesh(new THREE.TorusGeometry(.55,.12,8,16),mat('#ffffff'));borde.rotation.x=Math.PI/2-.25;borde.position.set(0,3.25,0);g.add(borde);
+ const bola=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),mat('#ffffff'));bola.position.set(0,4.27,-.2);g.add(bola);
+ // Bufanda
+ const buf=new THREE.Mesh(new THREE.TorusGeometry(.5,.13,8,16),mat(i%2?'#ffffff':'#ffd566'));buf.rotation.x=Math.PI/2;buf.position.y=2.4;g.add(buf);
+
+ g.position.set(Math.cos(a)*R,0,Math.sin(a)*R);g.lookAt(0,0,0);
+ const div=document.createElement('div');div.className='nombre';div.textContent=nom;
+ const lab=new CSS2DObject(div);lab.position.set(0,5,0);g.add(lab);
+ g.userData.f=i*.7;esc.add(g);avatares.push(g);
+});
+
+// ---------- Nieve ----------
+const N=1400,pos=new Float32Array(N*3);
+for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*60;pos[i*3+1]=Math.random()*40;pos[i*3+2]=(Math.random()-.5)*60}
+const geoN=new THREE.BufferGeometry();geoN.setAttribute('position',new THREE.BufferAttribute(pos,3));
+const nieve=new THREE.Points(geoN,new THREE.PointsMaterial({color:'#ffffff',size:.22,transparent:true,opacity:.9}));esc.add(nieve);
+
+// ---------- Animación ----------
+const reloj=new THREE.Clock();
+ren.setAnimationLoop(()=>{
+ const t=reloj.getElapsedTime();
+ estrella.rotation.y=t;estrella.material.emissiveIntensity=1.1+Math.sin(t*3)*.4;
+ esferas.forEach(e=>e.material.emissiveIntensity=.4+Math.max(0,Math.sin(t*2.5+e.userData.f))*1.4);
+ avatares.forEach(g=>{g.children[0].parent.position.y=Math.abs(Math.sin(t*2+g.userData.f))*.25});
+ for(let i=0;i<N;i++){let y=pos[i*3+1]-.04;if(y<0)y=40;pos[i*3+1]=y;pos[i*3]+=Math.sin(t+i)*.004}
+ geoN.attributes.position.needsUpdate=true;
+ ctl.update();ren.render(esc,cam);etiq.render(esc,cam);
+});
+}
+</script>
+</body>
+</html>
