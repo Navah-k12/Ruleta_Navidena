@@ -36,10 +36,37 @@ h1{color:#ffd566;font-size:clamp(1.1rem,5vw,1.8rem)}
 #entrada button:disabled{opacity:.6}
 #error{min-height:1.2em;color:#ffb3b3}
 .oculto{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#filaGrupo select{width:100%}
 .campo{position:relative;display:flex}
 .campo input{flex:1;width:100%;padding-right:52px!important}
 #entrada #ojo{position:absolute;right:2px;top:2px;bottom:2px;width:46px;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;background:transparent;box-shadow:none;color:#0b1d42}
 #entrada #ojo:focus-visible{outline:2px solid #0f6b3a}
+
+/* Panel de admin */
+#admin{position:fixed;inset:0;z-index:20;overflow:auto;padding:16px;background:radial-gradient(ellipse at 50% 0,#24508f,#0b1d42 55%,#040a1c)}
+#admin .caja-adm{max-width:640px;margin:0 auto;padding:20px;border-radius:18px;background:#fff8e7;color:#3a0a12;border:3px solid #c8102e}
+#admin header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#admin h1{color:#8e0b22;font-size:1.4rem}
+#admin h2{color:#0f6b3a;font-size:1.25rem;margin-top:16px;overflow-wrap:anywhere}
+#admin h3{color:#8e0b22;font-size:1rem;margin-top:18px}
+#admin button{min-height:44px;padding:10px 14px;font:bold .95rem Georgia,serif;border:0;border-radius:12px;cursor:pointer;color:#fff;background:#0f6b3a;box-shadow:0 3px 0 #06351c}
+#admin button:disabled{opacity:.55;cursor:progress}
+#admin button.peligro{background:#c8102e;box-shadow:0 3px 0 #6d0716;margin-top:8px}
+#admSalir{background:#5a5a6a!important;box-shadow:0 3px 0 #33333d!important}
+#admGrupos{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#admGrupos button{background:#fff;color:#0b1d42;border:2px solid #0f6b3a;box-shadow:none}
+#admGrupos button.activo{background:#0f6b3a;color:#fff}
+#admin form{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+#admin label{display:flex;flex-direction:column;gap:4px;font-size:.9rem;font-weight:bold}
+#admin input,#admin textarea{font:1rem Georgia,serif;padding:10px 12px;border-radius:10px;border:1px solid #b08a5a;background:#fff;color:#0b1d42;font-weight:normal}
+#gPersonas{list-style:none;margin-top:8px;display:flex;flex-direction:column;gap:6px}
+#gPersonas li{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:#fff;border:1px solid #ecd9b8}
+#gPersonas li span{overflow-wrap:anywhere}
+#gPersonas code{font:.95rem monospace;color:#0b1d42}
+#gPersonas button{min-height:40px!important;min-width:44px;padding:6px 8px!important;background:#f3e6cf!important;color:#3a0a12!important;box-shadow:none!important}
+#admMsg{margin-top:14px;font-weight:bold;white-space:pre-wrap;overflow-wrap:anywhere}
+#admMsg:empty{display:none}
 
 /* Panel privado */
 #abrirMio{position:fixed;right:14px;bottom:14px;min-height:52px;padding:12px 18px;font:bold 1rem Georgia,serif;color:#fff;background:#c8102e;border:2px solid #ffd566;border-radius:16px;box-shadow:0 5px 0 #6d0716,0 8px 24px rgba(0,0,0,.4);cursor:pointer}
@@ -52,6 +79,12 @@ h1{color:#ffd566;font-size:clamp(1.1rem,5vw,1.8rem)}
 #ideas{margin-top:6px;padding:10px 12px;min-height:60px;border-radius:12px;background:#fff;border:1px dashed #e8b23a;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.95rem;line-height:1.4}
 #mio .botones{display:flex;gap:8px;margin-top:12px}
 #mio .botones button{flex:1;min-height:44px;font:bold .9rem Georgia,serif;border:0;border-radius:12px;cursor:pointer;color:#fff;background:#0f6b3a;box-shadow:0 3px 0 #06351c}
+#mioEstado{margin-top:8px;font-size:.95rem}
+#mioEstado:empty{display:none}
+#rueda{display:block;width:min(100%,300px);aspect-ratio:1;margin:10px auto 0}
+#mio .girar{display:block;width:100%;min-height:52px;margin-top:10px;font:bold 1.1rem Georgia,serif;border:0;border-radius:14px;cursor:pointer;color:#fff;background:#c8102e;box-shadow:0 4px 0 #6d0716}
+#mio .girar:disabled{opacity:.6}
+#mio .botones button.oculto{display:none}
 #mio .botones #cerrarMio{background:#8e0b22;box-shadow:0 3px 0 #4a0512}
 @media (max-width:600px){#ayuda{bottom:76px;left:50%;transform:translateX(-50%);max-width:92vw;text-align:center;background:rgba(6,20,48,.7);padding:4px 10px;border-radius:10px}}
 </style>
@@ -61,7 +94,8 @@ h1{color:#ffd566;font-size:clamp(1.1rem,5vw,1.8rem)}
 <div id="entrada"><form id="login">
  <h1>🎄 Navidad 2026</h1>
  <p>Elige tu nombre y escribe tu contraseña</p>
- <select id="quien" required><option value="">— ¿Quién eres? —</option></select>
+ <label id="filaGrupo" class="oculto"><span class="sr">Grupo</span><select id="grupo" aria-label="Grupo"></select></label>
+ <select id="quien" aria-label="Tu nombre"><option value="">— ¿Quién eres? —</option></select>
  <div class="campo">
   <input id="clave" type="password" placeholder="Contraseña" autocomplete="current-password" required>
   <button type="button" id="ojo" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña">
@@ -77,17 +111,55 @@ h1{color:#ffd566;font-size:clamp(1.1rem,5vw,1.8rem)}
 <div id="escena" class="oculto"></div>
 <p id="ayuda" class="oculto">Arrastra a una persona para moverla · un dedo en el fondo gira · dos dedos acercan y mueven</p>
 
-<button id="abrirMio" class="oculto">🎁 Ver a quién me tocó</button>
+<button id="abrirMio" class="oculto">🎡 Mi ruleta</button>
 <section id="mio" class="oculto" aria-labelledby="mioTitulo">
  <h2 id="mioTitulo">🤫 Tu amigo secreto</h2>
  <p class="aviso">Solo tú ves esto. Ciérralo si alguien mira tu pantalla.</p>
- <p class="le"><span id="hola"></span>, te tocó regalarle a:</p>
- <strong id="mioNombre"></strong>
- <h3>📝 Lo que le gustaría recibir</h3>
- <div id="ideas"></div>
+ <p id="mioEstado" role="status"></p>
+ <div id="mioRuleta" class="oculto">
+  <canvas id="rueda" width="600" height="600" aria-label="Ruleta con los nombres del grupo"></canvas>
+  <button id="girar" class="girar">🎡 ¡Girar mi ruleta!</button>
+ </div>
+ <div id="mioResultado" class="oculto">
+  <p class="le"><span id="hola"></span>, te tocó regalarle a:</p>
+  <strong id="mioNombre"></strong>
+  <h3>📝 Lo que le gustaría recibir</h3>
+  <div id="ideas"></div>
+ </div>
  <div class="botones">
-  <button id="recargar">🔄 Actualizar ideas</button>
+  <button id="recargar" class="oculto">🔄 Actualizar ideas</button>
   <button id="cerrarMio">🙈 Ocultar</button>
+ </div>
+</section>
+
+<section id="admin" class="oculto" aria-labelledby="admTitulo">
+ <div class="caja-adm">
+  <header><h1 id="admTitulo">🛠️ Panel de admin</h1><button id="admSalir" type="button">Salir</button></header>
+  <nav id="admGrupos" aria-label="Grupos"></nav>
+  <div id="admGrupo" class="oculto">
+   <h2 id="gTitulo"></h2>
+   <h3>🎡 Ruleta</h3>
+   <p id="gSorteo"></p>
+   <button id="gReiniciar" type="button" class="peligro">🔄 Reiniciar ruleta</button>
+   <h3>📅 Datos de la reunión</h3>
+   <form id="admInfo">
+    <label>Nombre del grupo<input id="gNombre" maxlength="40" required></label>
+    <label>Fecha y hora<input id="gFecha" type="datetime-local" required></label>
+    <label>Lugar<input id="gLugar" maxlength="60" required></label>
+    <button>💾 Guardar datos</button>
+   </form>
+   <h3>👥 Participantes y contraseñas</h3>
+   <ul id="gPersonas"></ul>
+  </div>
+  <form id="admNuevo" class="oculto">
+   <h2>➕ Nuevo grupo</h2>
+   <label>Nombre del grupo<input id="nNombre" maxlength="40" required placeholder="Ej. Navidad de la oficina"></label>
+   <label>Fecha y hora<input id="nFecha" type="datetime-local" required></label>
+   <label>Lugar<input id="nLugar" maxlength="60" required placeholder="Ej. Casa de los Abuelos"></label>
+   <label>Participantes (uno por renglón)<textarea id="nPersonas" rows="8" required placeholder="Nombre Apellido&#10;Nombre Apellido&#10;Nombre Apellido"></textarea></label>
+   <button>🎁 Crear grupo y hacer el sorteo</button>
+  </form>
+  <p id="admMsg" role="status"></p>
  </div>
 </section>
 
@@ -98,78 +170,247 @@ import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js
 
 const $=id=>document.getElementById(id);
 
-// ---------- Acceso y datos privados ----------
-// Mismos datos cifrados que la página del grupo. Cada entrada solo se abre con
-// la contraseña de su dueño y guarda: a quién le toca (r) y las llaves de ideas.
-const SECRETOS={"Zahory Ucan":["xlAZJ4kLKFTDtExIfyXduw==","5KNdRK3tQoiAKfq+","x65es1knykwcVkCJWYBWkDpdmfdTCER+VD5+0EmJR9VxyPnAoNIkwYJ5LdsmBBs7jiEzskf3Wpbfja5ulkFna/WfOzOI0SpV3HqNeUvojhQRYmFhT7bjNfSzlCJgK8LkPAoqK4217bMgNT3huABRr3xzkhSJZ6kO6gu+Itq3izgxUXxWE+SHQdWrS5tz/LC1"],"Kevin Ucan":["4SNqigNfw421KVoTcRl/Bw==","MEnehP/8mbfE/a1i","02amlz/Z97GpTJZP8EcUF9rVEdX/nc/CWeBHAzACGENcbhNddQJ+jFKz5TWp4Zh451ejl/pF+6FgPd2t6XX8sNyC5vJ+jDLxjg2qf1sHzDu9Tc/g7gsPXmKcSsrQLRR83GrEhDsx1CjoPthINBuvZ6+DqYVwkdOQ4AL+BaiHyPrc9QtcHd07RxR9fL1HV/b6GvE="],"Kenyi Ucan":["ZeJqsA0JhKl5FENZjKhQRg==","SP5i6HcznCYXO+9a","z6kAkl/9322MYkDuSSMxVPf7PM7oYtTixfxASHEv57w5WUK1+pN/Fnh2mBUR5lcjXTkqxyW1Ji8FwtAhgurFM8pBJPnL5KhO/SIbxCAPNQBc1bXl4MHC7VmsLm3LNnozYBC6prLfAClNdhe7KbK8LDcVrm7ppA8Zcz3KN1sIskTf0jS+ksJ7qaDQUs8="],"Sarai Oquendo":["jNKO13HpUaJ5/snCo02Mgw==","U7V8iHhw4UwoGYd2","tb06DBo8j85FVLa6MuLqOv746e9G8lD0CS/6dnRlkzM5cbo7oViB+Ri4QrMP4DMYG2RFQXppY9vmevPt2wAeiAfdymKVo+slp+J43833ji8EpmGRrnCxM3ei0VdxdthRj3YBjzv25acigS8Xo3mCXBnop4pzv8r27nI88sDntPa8FzjLqaa0sKMJI/op"],"Gameca Pinzon":["ARN33JKeVrpGflxr5dkwXA==","i9vzki9iME+hbpda","zFLUd6ptgaG1Q3u0Ugj110sEpeVCTQEVz3blPtiMknZiqabqdUTX3xLCQTEc1+wix6Beq8evC1facrNV+afgOyOr6bLds8gr32zoCsIhKvJHPSM6aUaw+VtyNApDXXg8hPr8RKXT/KbCvWn3SgEt4A/KFmqBPe4/nAbBV35W/qB8YQXH2GMnOOS5g6NJeOA="],"Fernanda Dominguez":["jYuX0isciMSkh+ayA+2sag==","yhvPltD2n7qGnUdR","eMKaD+D1yoIttnmAOG+eOJ/4h7cpNCRpSLOaA2XxrHDUHN54g0WN+Y6sajGW6POeGRO2cwV1eRGxEmeYiqDk5NPTohSvQ72UGHTrC8/4iwBWLVbu4ty36w4ouz2ymMWF06jiQ0X8GxlPDpIYC2DDAy/oUXe/owancIy9LizlT5ML6ywHyW20brRVXQ=="],"Axel Cauich":["VyjqENhxgu71hFF5iJPm8w==","8erOf8giPl1kFJEe","5gFzNeynxcnRqsCzJJnBH+/Fhr2lOmKpc8Q9MxXqoVKfywRn2rtha1i6jvaHgJ3Z3XRSGzTyHra4fFTvCGEToaGCtuhdJcJ8yqIdRcr0mC15dOF/H/o/VAi42q13N/JCLPvRCzH4hKFlTpCoi6HfSV8ybJ/M+Xb9NE5WNBO1oid8V/FRs8NQ3dZfx2UF"],"Bryan Navarrete":["8/ZbjvXheodPPHpiCQ3PTg==","qx3y/llFgskHxJys","ZeD3PR0XPNPQzyC4ibbsCSuyMHI9a1aJmijPkx5B36uYaL/ExSVmjNHvN7AJLMuZi8nnFjp7GqPXuwv0nimh+Qk4ZTcKOFuyq0ZJNFukb+5wjjYqaaH53v9gsp3rnASLUL5vPfYuZr/NyVtI/Xdueb7OyCIKAmZsdm5WE1Z14SAUA1Hyl6ApjoLXjg=="],"Diego Koyoc":["BTivyLUErORpuIxn1TtZVQ==","D09sJxMSvA4NAZhH","KyPmihOQYiB9xld7jzB5ViAAF1rMv5If4949fb5wmn8k6oP2O4zUYelYpOwToSEiDYtlF5FlOVQ0NooaQcLjAeKrVK4BYLNlxsRTCNDXmZxRCFhoaq1K6DaM9+LpB1g9GMwpLed73srhhFA3GKQ0ZrYD57RfxVloBvlUGvTU2lqnnNDXIHeAg6oWB8dc"],"Ainara Canche":["mLBP76PDoOcI6FwUC0k1JQ==","0/4oRYBpj0MlCyQm","0sDz7Hr9XF8wU277dXqfuU8GUuVsWI+tXaIyHummwnlN/Qm99qLW38fWKZ92llnn9rFXNErtWsjPWdOCgZw45EVK2bc8pGgfBGMLSVYLyf5YF4Jsra/LjGRxi3cUtIAFQQGUptMQRTG7hSEshAnL8CVr3mn2ag6B3hCEodg6UAFy2wBR6xLXWbXXYw=="],"Cristobal Canche":["likfM8rREuSfuG+peTpUWA==","+doCIKz73dqC9+LP","hWfzwz6A2MQ8bpPDypu7XyY2PUQlf9LMOyJrQd9Thsjf6UxfSL6EszKfbFkrYEYHi8i7T1n7qAWjZ7nKG2Q0VzVUS1Z6cQpWYgg2tL1KMD1vOQkcVJ9qu+qqiVOo68m5ghQ5HMVhHOuhq8tXj7cv8ZAOfZknRv1JfTazls94ugGQIcqg8bre2Min"],"Barisha Diaz":["vxBe14FXTHYKwsFTXCnU4g==","iHK5LdaJSMi/5sMK","frEgUdmna6aZmsv8Qjxzwq9uxas1dJ/+QIOgD0ZvbxGPGCqj1TQcT2KOGhyjoIVv72HFBWix7NyAk+i2aY1spjKhmo3O+j5yD1dfoMOCk0sBCy7CaAMyHhH75y4LZdvYjbom2e0aJjfE1DhJ5+N1PkkpKYtU4jHD9SumzLe+rWwg1GnK9AbqQdog"]};
-const BASE='https://ruletanavidena-b0471-default-rtdb.firebaseio.com/deseos/';
+// ---------- Datos en Firebase ----------
+// publico/<g>        nombre, fecha, lugar, personas y número de sorteo (sin secretos)
+// cuentas/<g>/<n>    {kp,mk} cifrado con la contraseña de esa persona
+// sorteos/<g>        {id,fecha,datos:{<n>: {r,sk} cifrado con kp}}
+// ideas/<g>/<n>      ideas cifradas con mk
+// admin              llaves y contraseñas de todos, cifradas con la contraseña de admin (solo el admin lo lee)
+const DB='https://ruletanavidena-b0471-default-rtdb.firebaseio.com/';
+const FB_KEY='AIzaSyC_xvb03iwje0ZiFRre1yH_WBVcD18c-lY';
+const ADMIN_EMAIL='admin@ruleta-navidad.app';
+const ruta=(...p)=>DB+p.map(encodeURIComponent).join('/')+'.json';
+async function leer(url){const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
+const te=new TextEncoder(),td=new TextDecoder();
 const aBytes=x=>Uint8Array.from(atob(x),l=>l.charCodeAt(0));
-async function descifrar([s,iv,c],texto){
- const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(texto),'PBKDF2',false,['deriveKey']);
- const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:aBytes(s),iterations:600000},k,{name:'AES-GCM',length:256},false,['decrypt']);
- return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:aBytes(iv)},key,aBytes(c)));
-}
-async function abrir(v,k){
- if(!v)return '';const b=aBytes(v.slice(3));
- const key=await crypto.subtle.importKey('raw',aBytes(k),'AES-GCM',false,['decrypt']);
- return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12)));
-}
-async function nube(nombre){
- const r=await fetch(BASE+encodeURIComponent(nombre)+'.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});
- if(!r.ok)throw Error(r.status);return r.json();
-}
+const aB64=b=>{const u=new Uint8Array(b);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode(...u.subarray(i,i+0x8000));return btoa(s)};
+const azarB64=n=>aB64(crypto.getRandomValues(new Uint8Array(n)));
+async function llavePBKDF2(texto,sal,uso){const k=await crypto.subtle.importKey('raw',te.encode(texto),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:sal,iterations:600000},k,{name:'AES-GCM',length:256},false,[uso])}
+async function cifrarClave(texto,clave){const s=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},await llavePBKDF2(clave,s,'encrypt'),te.encode(texto));return [aB64(s),aB64(iv),aB64(c)]}
+async function descifrarClave([s,iv,c],clave){return td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:aBytes(iv)},await llavePBKDF2(clave,aBytes(s),'decrypt'),aBytes(c)))}
+const llaveAES=(k,uso)=>crypto.subtle.importKey('raw',aBytes(k),'AES-GCM',false,[uso]);
+async function sellar(texto,k){const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await llaveAES(k,'encrypt'),te.encode(texto)));const b=new Uint8Array(12+c.length);b.set(iv);b.set(c,12);return 'v1:'+aB64(b)}
+async function abrir(v,k){if(!v)return '';const b=aBytes(v.slice(3));return td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},await llaveAES(k,'decrypt'),b.slice(12)))}
+function azar(n){const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n}
+function barajar(l){l=[...l];for(let i=l.length-1;i>0;i--){const j=azar(i+1);[l[i],l[j]]=[l[j],l[i]]}return l}
+const opcion=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;return o};
+const guardarLocal=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const leerLocal=k=>{try{return localStorage.getItem(k)}catch{return null}};
 
-let yo=null,llaves=null; // solo en memoria: al recargar se pide otra vez la contraseña
-
-for(const n of Object.keys(SECRETOS)){const o=document.createElement('option');o.value=o.textContent=n;$('quien').append(o)}
+// ---------- Entrada ----------
+let GRUPOS={},gid=null,grupo=null,yo=null,mias=null; // mias={kp,mk}: solo en memoria
+async function cargarGrupos(){
+ try{GRUPOS=await leer(ruta('publico'))||{}}catch{$('error').textContent='No se pudo conectar. Revisa tu internet y recarga la página.';return}
+ const ids=Object.keys(GRUPOS);
+ $('grupo').replaceChildren(...ids.map(id=>opcion(id,GRUPOS[id].nombre)));
+ $('filaGrupo').classList.toggle('oculto',ids.length<2);
+ const ult=leerLocal('ruleta-grupo');if(ult&&GRUPOS[ult])$('grupo').value=ult;
+ llenarNombres();
+}
+function llenarNombres(){const g=GRUPOS[$('grupo').value];$('quien').replaceChildren(opcion('','— ¿Quién eres? —'),...(g?.personas||[]).map(n=>opcion(n,n)))}
+$('grupo').onchange=llenarNombres;
 $('ojo').onclick=()=>{
  const ver=$('clave').type==='password';$('clave').type=ver?'text':'password';
  $('ojo').setAttribute('aria-pressed',ver);$('ojo').title=$('ojo').ariaLabel=ver?'Ocultar contraseña':'Mostrar contraseña';
  $('ojoAbierto').classList.toggle('oculto',ver);$('ojoCerrado').classList.toggle('oculto',!ver);$('clave').focus();
 };
+function ocupado(si){$('entrar').disabled=si;$('entrar').textContent=si?'Revisando…':'Entrar';if(si)$('error').textContent=''}
 $('login').onsubmit=async e=>{
- e.preventDefault();const n=$('quien').value,p=$('clave').value.trim();if(!SECRETOS[n]||!p)return;
- $('entrar').disabled=true;$('entrar').textContent='Revisando…';$('error').textContent='';
- let datos=null;try{datos=JSON.parse(await descifrar(SECRETOS[n],p))}catch{}
+ e.preventDefault();const g=$('grupo').value,n=$('quien').value,p=$('clave').value.trim();if(!p)return;
+ ocupado(true);
+ let datos=null;
+ if(g&&n){try{const b=await leer(ruta('cuentas',g,n));if(b)datos=JSON.parse(await descifrarClave(b,p))}catch{}}
+ if(datos){
+  $('clave').value='';gid=g;grupo=GRUPOS[g];yo=n;mias=datos;guardarLocal('ruleta-grupo',g);
+  $('entrada').remove();for(const id of ['cielo','escena','ayuda','abrirMio'])$(id).classList.remove('oculto');
+  iniciar();return;
+ }
+ // ¿es la contraseña de admin?
+ let adm=null;try{adm=await entrarAdmin(p)}catch{}
  $('clave').value='';
- if(!datos){$('entrar').disabled=false;$('entrar').textContent='Entrar';$('error').textContent='Contraseña incorrecta';return}
- yo=n;llaves=datos;
- $('entrada').remove();for(const id of ['cielo','escena','ayuda','abrirMio'])$(id).classList.remove('oculto');
- iniciar();
+ if(adm){$('entrada').remove();abrirAdmin();return}
+ ocupado(false);$('error').textContent=n?'Contraseña incorrecta':'Elige tu nombre';
 };
+cargarGrupos();
 
-let cargadoDe=null;
-async function cargarIdeas(){
- const n=llaves.r;$('ideas').textContent='Cargando…';
- let t;try{t=await abrir(await nube(n),llaves.sk)||'Todavía no ha escrito sus ideas. Vuelve a revisar más tarde.'}
- catch{t='No se pudieron cargar. Revisa tu conexión y toca «Actualizar ideas».'}
- $('ideas').textContent=t;cargadoDe=n;
+// ---------- Mi ruleta (panel privado) ----------
+let res=null,sorteoId=null,reloj=null,angRueda=0,girando=false;
+const COLRUEDA=['#c8102e','#0f6b3a','#fff3d6','#8e0b22','#1c9455','#e8b23a'];
+const otros=()=>grupo.personas.filter(n=>n!==yo);
+function dibujarRueda(){
+ const cv=$('rueda'),c=cv.getContext('2d'),l=otros(),R=cv.width/2,p=2*Math.PI/l.length;
+ c.clearRect(0,0,cv.width,cv.height);c.save();c.translate(R,R);
+ c.beginPath();c.arc(0,0,R-2,0,7);c.fillStyle='#b8860b';c.fill();
+ c.save();c.rotate(angRueda);
+ l.forEach((n,i)=>{let col=COLRUEDA[i%6];if(i===l.length-1&&i%6===0)col=COLRUEDA[1];
+  c.beginPath();c.moveTo(0,0);c.arc(0,0,R-22,i*p,(i+1)*p);c.fillStyle=col;c.fill();c.strokeStyle='#ffd566';c.lineWidth=3;c.stroke();
+  c.save();c.rotate((i+.5)*p);c.fillStyle=(col==='#fff3d6'||col==='#e8b23a')?'#5e0613':'#fff';c.font=`bold ${Math.max(16,Math.min(34,560/l.length))}px Georgia,serif`;c.textAlign='right';c.textBaseline='middle';c.fillText(n.split(' ')[0],R-40,0,R-90);c.restore()});
+ c.restore();
+ c.beginPath();c.arc(0,0,34,0,7);c.fillStyle='#ffd566';c.fill();c.font='30px serif';c.textAlign='center';c.textBaseline='middle';c.fillText('🎁',0,2);
+ c.beginPath();c.moveTo(0,-R+40);c.lineTo(-18,-R+4);c.lineTo(18,-R+4);c.closePath();c.fillStyle='#fff';c.fill();c.strokeStyle='#8e0b22';c.lineWidth=3;c.stroke();
+ c.restore();
 }
-let reloj=null;
-function mostrarMio(){
- $('hola').textContent=yo.split(' ')[0];$('mioNombre').textContent=llaves.r;
+function girar(){
+ if(girando||!res)return;girando=true;$('girar').disabled=true;
+ const l=otros(),p=2*Math.PI/l.length,i=l.indexOf(res.r),V=2*Math.PI,meta=-Math.PI/2-(i+.15+azar(1000)/1000*.7)*p;
+ const ini=angRueda,fin=ini+V*6+(((meta-ini)%V)+V)%V,dur=4800,t0=performance.now();
+ (function paso(t){const k=Math.min(1,(t-t0)/dur);angRueda=ini+(fin-ini)*(1-Math.pow(1-k,4));dibujarRueda();
+  if(k<1)return requestAnimationFrame(paso);
+  girando=false;guardarLocal(`ruleta-girado:${gid}:${yo}:${sorteoId}`,'1');setTimeout(verResultado,600)})(t0);
+}
+function verResultado(){
+ $('mioRuleta').classList.add('oculto');$('mioResultado').classList.remove('oculto');$('recargar').classList.remove('oculto');
+ $('hola').textContent=yo.split(' ')[0];$('mioNombre').textContent=res.r;cargarIdeas();
+}
+async function cargarIdeas(){
+ const n=res.r;$('ideas').textContent='Cargando…';
+ let t;try{t=await abrir(await leer(ruta('ideas',gid,n)),res.sk)||'Todavía no ha escrito sus ideas. Vuelve a revisar más tarde.'}
+ catch{t='No se pudieron cargar. Revisa tu conexión y toca «Actualizar ideas».'}
+ if(res?.r===n)$('ideas').textContent=t;
+}
+async function mostrarMio(){
  $('abrirMio').classList.add('oculto');$('mio').classList.remove('oculto');
- if(cargadoDe!==llaves.r)cargarIdeas();
+ for(const id of ['mioRuleta','mioResultado','recargar'])$(id).classList.add('oculto');
+ $('mioEstado').textContent='Cargando…';res=null;
+ try{
+  const s=await leer(ruta('sorteos',gid));
+  if(!s?.datos?.[yo]){$('mioEstado').textContent='Todavía no hay sorteo. Espera a que el admin lo haga.';return}
+  res=JSON.parse(await abrir(s.datos[yo],mias.kp));sorteoId=s.id;
+ }catch{$('mioEstado').textContent='No se pudo cargar. Revisa tu conexión e inténtalo otra vez.';return}
+ $('mioEstado').textContent='';
+ if(leerLocal(`ruleta-girado:${gid}:${yo}:${sorteoId}`))verResultado();
+ else{$('mioRuleta').classList.remove('oculto');$('girar').disabled=false;dibujarRueda()}
  clearTimeout(reloj);reloj=setTimeout(ocultarMio,3*60*1000); // se cierra solo a los 3 min
 }
 function ocultarMio(){
- clearTimeout(reloj);$('mio').classList.add('oculto');$('abrirMio').classList.remove('oculto');
- $('mioNombre').textContent='';$('ideas').textContent='';cargadoDe=null;
+ if(girando)return;clearTimeout(reloj);$('mio').classList.add('oculto');$('abrirMio').classList.remove('oculto');
+ $('mioNombre').textContent='';$('ideas').textContent='';res=null;
 }
-$('abrirMio').onclick=mostrarMio;$('cerrarMio').onclick=ocultarMio;$('recargar').onclick=cargarIdeas;
+$('abrirMio').onclick=mostrarMio;$('cerrarMio').onclick=ocultarMio;$('recargar').onclick=cargarIdeas;$('girar').onclick=girar;
+
+// ---------- Panel de admin ----------
+let ADM=null; // {clave,token,vence,datos}: solo en memoria
+async function firebaseLogin(clave){
+ const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+FB_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:ADMIN_EMAIL,password:clave,returnSecureToken:true}),signal:AbortSignal.timeout(15000)});
+ if(!r.ok)return null;const d=await r.json();return {token:d.idToken,vence:Date.now()+(+d.expiresIn-120)*1000};
+}
+async function entrarAdmin(clave){
+ const s=await firebaseLogin(clave);if(!s)return null;
+ const b=await leer(ruta('admin')+'?auth='+encodeURIComponent(s.token));if(!b)return null;
+ ADM={clave,...s,datos:JSON.parse(await descifrarClave(b,clave))};return ADM;
+}
+async function token(){if(Date.now()>ADM.vence){const s=await firebaseLogin(ADM.clave);if(!s)throw Error('La sesión venció. Recarga la página.');Object.assign(ADM,s)}return ADM.token}
+async function escribir(cambios){ // un solo envío: se guarda todo o nada
+ const r=await fetch(DB+'.json?auth='+encodeURIComponent(await token()),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(cambios),signal:AbortSignal.timeout(30000)});
+ if(!r.ok)throw Error('Firebase no guardó los cambios ('+r.status+').');
+}
+function generarClave(){
+ const A='ABCDEFGHJKMNPQRSTUVWXYZ',a='abcdefghjkmnpqrstuvwxyz',d='23456789',t=A+a+d;let c;
+ do{c=Array.from({length:12},()=>t[azar(t.length)]).join('')}while(!(/[A-Z]/.test(c)&&/[a-z]/.test(c)&&/\d/.test(c)));return c;
+}
+// Un solo círculo: nadie se toca a sí mismo ni hay parejas que se regalen entre ellas.
+// Si se puede, nadie repite a la persona del sorteo anterior.
+function sortear(nombres,anterior={}){
+ let mejor=null,menos=1e9;
+ for(let k=0;k<500&&menos>0;k++){const l=barajar(nombres),m={};l.forEach((n,i)=>m[n]=l[(i+1)%l.length]);const rep=nombres.filter(n=>anterior[n]===m[n]).length;if(rep<menos){menos=rep;mejor=m}}
+ return mejor;
+}
+async function nuevoSorteo(personas,llavesP,anterior){
+ const asign=sortear(personas,anterior),datos={};
+ for(const n of personas)datos[n]=await sellar(JSON.stringify({r:asign[n],sk:llavesP[asign[n]].mk}),llavesP[n].kp);
+ return {id:azarB64(9).replace(/[^a-z0-9]/gi,'').slice(0,10)||String(Date.now()),fecha:Date.now(),datos};
+}
+let gSel=null,inactivo=null;
+const msg=t=>$('admMsg').textContent=t;
+function vigilar(){clearTimeout(inactivo);inactivo=setTimeout(()=>location.reload(),10*60*1000)} // 10 min sin usarlo: se cierra
+function abrirAdmin(){
+ $('admin').classList.remove('oculto');vigilar();
+ for(const ev of ['pointerdown','keydown'])$('admin').addEventListener(ev,vigilar);
+ pintarGrupos();elegirGrupo(Object.keys(GRUPOS)[0]||null);
+}
+function pintarGrupos(){
+ const nav=$('admGrupos');nav.replaceChildren();
+ for(const id of Object.keys(GRUPOS)){const b=document.createElement('button');b.type='button';b.textContent=GRUPOS[id].nombre;b.className=id===gSel?'activo':'';b.setAttribute('aria-pressed',id===gSel);b.onclick=()=>elegirGrupo(id);nav.append(b)}
+ const n=document.createElement('button');n.type='button';n.textContent='➕ Nuevo grupo';n.className=gSel===null?'activo':'';n.onclick=()=>elegirGrupo(null);nav.append(n);
+}
+function elegirGrupo(id){
+ gSel=id;pintarGrupos();msg('');
+ $('admGrupo').classList.toggle('oculto',!id);$('admNuevo').classList.toggle('oculto',!!id);
+ if(!id)return;
+ const g=GRUPOS[id],info=ADM.datos.grupos[id];
+ $('gTitulo').textContent=g.nombre;$('gNombre').value=g.nombre;$('gFecha').value=g.fecha;$('gLugar').value=g.lugar;
+ $('gSorteo').textContent='Cargando…';
+ leer(ruta('sorteos',id)).then(s=>{if(gSel===id)$('gSorteo').textContent=s?.fecha?'Último sorteo: '+new Date(s.fecha).toLocaleString('es-MX',{dateStyle:'long',timeStyle:'short'}):'Todavía no hay sorteo.'}).catch(()=>{if(gSel===id)$('gSorteo').textContent='No se pudo leer el sorteo.'});
+ const ul=$('gPersonas');ul.replaceChildren();
+ for(const n of g.personas){
+  const li=document.createElement('li'),nom=document.createElement('span'),cl=document.createElement('code'),ver=document.createElement('button'),cop=document.createElement('button');
+  nom.textContent=n;cl.textContent='••••••••••••';
+  ver.type=cop.type='button';ver.textContent='👁';ver.title=ver.ariaLabel='Ver contraseña de '+n;
+  ver.onclick=()=>{const v=cl.textContent.startsWith('•');cl.textContent=v?(info?.personas?.[n]?.clave||'(no guardada)'):'••••••••••••';ver.textContent=v?'🙈':'👁'};
+  cop.textContent='📋';cop.title=cop.ariaLabel='Copiar contraseña de '+n;
+  cop.onclick=async()=>{try{await navigator.clipboard.writeText(info.personas[n].clave);msg('Contraseña de '+n+' copiada.')}catch{msg('No se pudo copiar.')}};
+  li.append(nom,cl,ver,cop);ul.append(li);
+ }
+}
+async function trabajar(texto,fn){
+ const bs=$('admin').querySelectorAll('button');bs.forEach(b=>b.disabled=true);msg(texto);
+ try{await fn()}catch(e){msg('❌ '+e.message)}finally{bs.forEach(b=>b.disabled=false)}
+}
+$('admInfo').onsubmit=e=>{e.preventDefault();const id=gSel;trabajar('Guardando…',async()=>{
+ const nombre=$('gNombre').value.trim(),fecha=$('gFecha').value,lugar=$('gLugar').value.trim();
+ if(!nombre||!fecha||!lugar)throw Error('Llena nombre, fecha y lugar.');
+ await escribir({['publico/'+id+'/nombre']:nombre,['publico/'+id+'/fecha']:fecha,['publico/'+id+'/lugar']:lugar});
+ Object.assign(GRUPOS[id],{nombre,fecha,lugar});elegirGrupo(id);msg('✅ Datos guardados.');
+})};
+$('gReiniciar').onclick=()=>{const id=gSel;
+ if(!confirm(`¿Reiniciar la ruleta de «${GRUPOS[id].nombre}»?\n\nSe hace un sorteo nuevo. Todos tendrán que girar su ruleta otra vez y el resultado anterior se pierde.`))return;
+ trabajar('Haciendo el sorteo nuevo…',async()=>{
+  if(!ADM.datos.grupos[id])throw Error('No tengo las llaves de este grupo.');
+  const P=GRUPOS[id].personas,llavesP=ADM.datos.grupos[id].personas,ant={};
+  try{const s=await leer(ruta('sorteos',id));for(const n of P){try{ant[n]=JSON.parse(await abrir(s.datos[n],llavesP[n].kp)).r}catch{}}}catch{}
+  const s=await nuevoSorteo(P,llavesP,ant);
+  await escribir({['sorteos/'+id]:s,['publico/'+id+'/sorteo']:s.id});
+  GRUPOS[id].sorteo=s.id;elegirGrupo(id);msg('✅ Ruleta reiniciada. Cada quien puede girar otra vez y ver a su nueva persona.');
+ });
+};
+$('admNuevo').onsubmit=e=>{e.preventDefault();trabajar('Creando el grupo… puede tardar unos segundos.',async()=>{
+ const nombre=$('nNombre').value.trim(),fecha=$('nFecha').value,lugar=$('nLugar').value.trim();
+ const personas=[...new Set($('nPersonas').value.split('\n').map(s=>s.trim().replace(/\s+/g,' ')).filter(Boolean))];
+ if(!nombre||!fecha||!lugar)throw Error('Llena nombre, fecha y lugar.');
+ if(personas.length<3)throw Error('Escribe al menos 3 personas, una por renglón.');
+ if(personas.length>30)throw Error('Máximo 30 personas por grupo.');
+ const malo=personas.find(n=>!/^[\p{L}\p{M} '-]{2,40}$/u.test(n));if(malo)throw Error('Nombre no válido: «'+malo+'». Usa solo letras y espacios.');
+ if(new Set(personas.map(n=>n.toLowerCase())).size<personas.length)throw Error('Hay nombres repetidos.');
+ const id=(nombre.normalize('NFD').replace(/[^\w ]/g,'').trim().toLowerCase().replace(/\s+/g,'-').slice(0,24)||'grupo')+'-'+azarB64(6).replace(/[^a-z0-9]/gi,'').slice(0,4).toLowerCase();
+ const llavesP={},cuentas={};
+ for(const n of personas){const clave=generarClave(),kp=azarB64(32),mk=azarB64(32);llavesP[n]={kp,mk,clave};cuentas[n]=await cifrarClave(JSON.stringify({kp,mk}),clave)}
+ const s=await nuevoSorteo(personas,llavesP,{});
+ const datos=structuredClone(ADM.datos);datos.grupos[id]={personas:llavesP};
+ const pub={nombre,fecha,lugar,personas,sorteo:s.id};
+ await escribir({['publico/'+id]:pub,['cuentas/'+id]:cuentas,['sorteos/'+id]:s,admin:await cifrarClave(JSON.stringify(datos),ADM.clave)});
+ ADM.datos=datos;GRUPOS[id]=pub;$('admNuevo').reset();elegirGrupo(id);
+ msg('✅ Grupo creado. Toca 👁 para ver cada contraseña y mándala en privado a cada persona.');
+})};
+$('admSalir').onclick=()=>location.reload();
 
 // ---------- Contador ----------
-const META=new Date(2026,11,25,0,0,0); // 25 dic 2026, 00:00 hora local
+let META=null;
 const dos=n=>String(n).padStart(2,'0');
 function faltan(){const r=META-Date.now();if(r<=0)return null;const s=Math.floor(r/1000);return [String(Math.floor(s/86400)),dos(Math.floor(s/3600)%24),dos(Math.floor(s/60)%60),dos(s%60)]}
+function fechaBonita(d){
+ let t=new Intl.DateTimeFormat('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d).replace(',','');
+ t=t[0].toUpperCase()+t.slice(1);
+ if(d.getHours()||d.getMinutes())t+=' · '+d.toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'});
+ return t;
+}
 
-// ---------- Escena 3D ----------
 function iniciar(){
 // estrellas y copos del cielo
 {const cielo=$('cielo');
  for(let i=0;i<140;i++){const s=document.createElement('i');s.className='estrella';const z=Math.random()*2+1;s.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*70}%;width:${z}px;height:${z}px;animation-delay:${-Math.random()*3}s;animation-duration:${2+Math.random()*3}s`;cielo.append(s)}
  for(let i=0;i<45;i++){const s=document.createElement('span');s.className='copo';s.textContent='❄';s.style.cssText=`left:${Math.random()*100}%;font-size:${8+Math.random()*14}px;opacity:${.4+Math.random()*.5};animation-duration:${9+Math.random()*12}s;animation-delay:${-Math.random()*20}s`;cielo.append(s)}}
-const NOMBRES=Object.keys(SECRETOS); // solo nombres; la escena no sabe quién regala a quién
+const NOMBRES=grupo.personas; // solo nombres; la escena no sabe quién regala a quién
+META=new Date(grupo.fecha);
 const cont=$('escena');
 const ren=new THREE.WebGLRenderer({antialias:true,alpha:true});ren.setClearColor(0x000000,0);
 ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -227,6 +468,11 @@ const CUARTOS=[
  {x0:-6,x1:6,z0:12,z1:24,puerta:[0,12],dir:[0,-1],quien:['Ainara Canche'],color:'#d4789a'},
  {x0:6,x1:18,z0:12,z1:24,puerta:[12,12],dir:[0,-1],quien:['Barisha Diaz'],color:'#4f7fc4'},
 ];
+// Cada quien a su cuarto. Quien no tenga uno fijo ocupa un cuarto libre (máximo 2 por cuarto).
+{const sin=new Set(NOMBRES);
+ CUARTOS.forEach(r=>{r.quien=r.quien.filter(n=>sin.delete(n)||false)});
+ for(const lim of [1,2])for(const r of CUARTOS){if(!r.color)r.color='#5a6fa8';while(sin.size&&r.quien.length<lim&&!(r.gamer&&r.quien.length)){const n=sin.values().next().value;sin.delete(n);r.quien.push(n)}}
+ CUARTOS.forEach(r=>{r.gamer=r.quien.includes('Bryan Navarrete')})}
 CUARTOS.forEach(r=>{const [px,pz]=r.puerta,[dx,dz]=r.dir;r.dentro={x:px-dx*1.8,z:pz-dz*1.8};r.fuera={x:px+dx*1.8,z:pz+dz*1.8}});
 const dentro=(r,x,z)=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1;
 const enCasa=(x,z)=>dentro(SALA,x,z)||CUARTOS.some(r=>dentro(r,x,z));
@@ -380,14 +626,14 @@ CUARTOS.forEach(r=>{
  if(r.gamer)return cuartoGamer(r);
  const e=r.espejo?-1:1,bx0=r.espejo?r.x1-2.6:r.x0+2.6,bz=r.z0+3,cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2;
  const alf=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,.06,32),mat('#fff3d6'));alf.position.set(cx+e*1.2,.03,cz+1.5);alf.receiveShadow=true;esc.add(alf);
- r.quien.forEach((n,k)=>{
+ (r.quien.length?r.quien:[null]).forEach((n,k)=>{
   const bx=bx0+e*k*4.8;cama(bx,bz,r.color);mesita(bx+e*2.4,r.z0+.8);
   regalo(bx,bz+3.2,.8,k+r.x0);
-  propios[n]=lugar('cuarto',bx+e*1.3,bz+.9,e*Math.PI/2,{asiento:1.2,cuarto:r});
+  if(n)propios[n]=lugar('cuarto',bx+e*1.3,bz+.9,e*Math.PI/2,{asiento:1.2,cuarto:r});
  });
  esc.add(caja(1.4,4,3,'#8a5a32',r.espejo?r.x1-.9:r.x0+.9,2,r.z1-2.4));
  if(r.quien.length>1)arbolito(r.x1-1.2,r.z1-3.5);else arbolito(r.espejo?r.x0+1.4:r.x1-1.4,r.z0+1.4);
- letrero(r.quien.map(n=>n.split(' ')[0]).join(' y '),r.dentro.x-r.dir[0]*1.2,r.dentro.z-r.dir[1]*1.2);
+ if(r.quien.length)letrero(r.quien.map(n=>n.split(' ')[0]).join(' y '),r.dentro.x-r.dir[0]*1.2,r.dentro.z-r.dir[1]*1.2);
 });
 
 // Cuarto gamer y hacker de Bryan
@@ -466,9 +712,9 @@ function dibujarCartel(){
  c.fillStyle='rgba(255,255,255,.08)';for(let i=0;i<70;i++){c.beginPath();c.arc((i*137)%w,(i*71)%h,2+(i%3),0,7);c.fill()}
  c.strokeStyle='#ffd566';c.lineWidth=10;c.strokeRect(14,14,w-28,h-28);
  c.textAlign='center';c.textBaseline='middle';
- c.fillStyle='#ffd566';c.font='bold 66px Georgia,serif';c.fillText('🎄 Reunión de Navidad 🎄',w/2,84);
- c.fillStyle='#fff8e7';c.font='40px Georgia,serif';c.fillText('Viernes 25 de diciembre de 2026',w/2,152);
- c.fillStyle='#ffe3b0';c.font='bold 42px Georgia,serif';c.fillText('📍 Casa de los Abuelos',w/2,212);
+ c.fillStyle='#ffd566';c.font='bold 66px Georgia,serif';c.fillText('🎄 '+grupo.nombre+' 🎄',w/2,84,w-60);
+ c.fillStyle='#fff8e7';c.font='40px Georgia,serif';c.fillText(fechaBonita(META),w/2,152,w-60);
+ c.fillStyle='#ffe3b0';c.font='bold 42px Georgia,serif';c.fillText('📍 '+grupo.lugar,w/2,212,w-60);
  const f=faltan();
  if(!f){c.fillStyle='#ffd566';c.font='bold 64px Georgia,serif';c.fillText('🎅 ¡Hoy es el día!',w/2,340);c.fillText('¡Feliz Navidad! 🎁',w/2,430)}
  else{
