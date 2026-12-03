@@ -26,6 +26,10 @@ h1{color:#ffd566;font-size:clamp(1.2rem,5vw,1.9rem)}
 #entrada button:disabled{opacity:.6}
 #error{min-height:1.2em;color:#ffb3b3}
 .oculto{display:none!important}
+.campo{position:relative;display:flex}
+.campo input{flex:1;width:100%;padding-right:52px!important}
+#entrada #ojo{position:absolute;right:2px;top:2px;bottom:2px;width:46px;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;background:transparent;box-shadow:none;color:#0b1d42}
+#entrada #ojo:focus-visible{outline:2px solid #0f6b3a}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -34,7 +38,13 @@ h1{color:#ffd566;font-size:clamp(1.2rem,5vw,1.9rem)}
  <h1>🎄 Navidad 2026</h1>
  <p>Elige tu nombre y escribe tu contraseña</p>
  <select id="quien" required><option value="">— ¿Quién eres? —</option></select>
- <input id="clave" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+ <div class="campo">
+  <input id="clave" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+  <button type="button" id="ojo" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña">
+   <svg id="ojoAbierto" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+   <svg id="ojoCerrado" class="oculto" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.1 10.1 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+  </button>
+ </div>
  <button id="entrar">Entrar</button>
  <p id="error" role="alert"></p>
 </form></div>
@@ -69,8 +79,13 @@ async function probar([s,iv,c],texto){
 }
 const $=id=>document.getElementById(id);
 for(const n of Object.keys(SECRETOS)){const o=document.createElement('option');o.value=o.textContent=n;$('quien').append(o)}
+$('ojo').onclick=()=>{
+ const ver=$('clave').type==='password';$('clave').type=ver?'text':'password';
+ $('ojo').setAttribute('aria-pressed',ver);$('ojo').title=$('ojo').ariaLabel=ver?'Ocultar contraseña':'Mostrar contraseña';
+ $('ojoAbierto').classList.toggle('oculto',ver);$('ojoCerrado').classList.toggle('oculto',!ver);$('clave').focus();
+};
 $('login').onsubmit=async e=>{
- e.preventDefault();const n=$('quien').value,p=$('clave').value;if(!SECRETOS[n]||!p)return;
+ e.preventDefault();const n=$('quien').value,p=$('clave').value.trim();if(!SECRETOS[n]||!p)return;
  $('entrar').disabled=true;$('entrar').textContent='Revisando…';$('error').textContent='';
  const ok=await probar(SECRETOS[n],p);$('clave').value='';
  if(!ok){$('entrar').disabled=false;$('entrar').textContent='Entrar';$('error').textContent='Contraseña incorrecta';return}
