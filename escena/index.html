@@ -13,14 +13,7 @@ html,body{height:100%;overflow:hidden;background:#0b1d42;font-family:Georgia,ser
 .nombre .emoji{margin-right:4px}
 @media (max-width:600px){.nombre{font-size:11px!important;padding:2px 6px!important}.nombre .largo{display:none}.nombre .corto{display:inline}}
 .nombre{font:bold 12px Georgia,serif;color:#fff8e7;background:rgba(11,29,66,.85);border:1px solid #ffd566;border-radius:10px;padding:3px 8px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.4)}
-#panel{position:fixed;top:12px;left:50%;transform:translateX(-50%);text-align:center;padding:12px 20px 14px;border-radius:18px;background:rgba(6,20,48,.8);border:2px solid #ffd566;box-shadow:0 8px 30px rgba(0,0,0,.45);backdrop-filter:blur(4px);width:min(94vw,540px)}
 h1{color:#ffd566;font-size:clamp(1.1rem,5vw,1.8rem)}
-.fecha{margin:3px 0 9px;font-size:clamp(.85rem,3.6vw,1.05rem)}
-#cuenta{display:flex;justify-content:center;gap:clamp(6px,2vw,14px)}
-.caja{min-width:clamp(56px,17vw,86px);padding:7px 4px;border-radius:12px;background:#8e0b22;box-shadow:0 4px 0 #4a0512}
-.caja b{display:block;font-size:clamp(1.3rem,6vw,2.1rem);font-variant-numeric:tabular-nums}
-.caja small{font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:#ffe3b0}
-#listo{display:none;font-size:clamp(1.2rem,5vw,1.7rem);color:#ffd566}
 #ayuda{position:fixed;bottom:12px;left:12px;max-width:calc(100vw - 250px);font-size:.8rem;opacity:.8}
 
 /* Acceso */
@@ -69,17 +62,6 @@ h1{color:#ffd566;font-size:clamp(1.1rem,5vw,1.8rem)}
 </form></div>
 
 <div id="escena" class="oculto"></div>
-<div id="panel" class="oculto">
- <h1>🎄 Reunión de Navidad 🎄</h1>
- <p class="fecha">Viernes 25 de diciembre de 2026</p>
- <div id="cuenta">
-  <div class="caja"><b id="d">--</b><small>días</small></div>
-  <div class="caja"><b id="h">--</b><small>horas</small></div>
-  <div class="caja"><b id="m">--</b><small>min</small></div>
-  <div class="caja"><b id="s">--</b><small>seg</small></div>
- </div>
- <p id="listo">🎅 ¡Hoy es el día! ¡Feliz Navidad! 🎁</p>
-</div>
 <p id="ayuda" class="oculto">Arrastra a una persona para moverla · un dedo en el fondo gira · dos dedos acercan y mueven</p>
 
 <button id="abrirMio" class="oculto">🎁 Ver a quién me tocó</button>
@@ -139,7 +121,7 @@ $('login').onsubmit=async e=>{
  $('clave').value='';
  if(!datos){$('entrar').disabled=false;$('entrar').textContent='Entrar';$('error').textContent='Contraseña incorrecta';return}
  yo=n;llaves=datos;
- $('entrada').remove();for(const id of ['escena','panel','ayuda','abrirMio'])$(id).classList.remove('oculto');
+ $('entrada').remove();for(const id of ['escena','ayuda','abrirMio'])$(id).classList.remove('oculto');
  iniciar();
 };
 
@@ -166,14 +148,7 @@ $('abrirMio').onclick=mostrarMio;$('cerrarMio').onclick=ocultarMio;$('recargar')
 // ---------- Contador ----------
 const META=new Date(2026,11,25,0,0,0); // 25 dic 2026, 00:00 hora local
 const dos=n=>String(n).padStart(2,'0');
-function contar(){
- const r=META-Date.now();
- if(r<=0){$('cuenta').style.display='none';$('listo').style.display='block';return}
- const t=Math.floor(r/1000);
- $('d').textContent=Math.floor(t/86400);$('h').textContent=dos(Math.floor(t/3600)%24);
- $('m').textContent=dos(Math.floor(t/60)%60);$('s').textContent=dos(t%60);
-}
-contar();setInterval(contar,1000);
+function faltan(){const r=META-Date.now();if(r<=0)return null;const s=Math.floor(r/1000);return [String(Math.floor(s/86400)),dos(Math.floor(s/3600)%24),dos(Math.floor(s/60)%60),dos(s%60)]}
 
 // ---------- Escena 3D ----------
 function iniciar(){
@@ -194,8 +169,8 @@ ctl.enableDamping=true;ctl.enablePan=true;ctl.screenSpacePanning=true;ctl.minZoo
 ctl.minPolarAngle=ctl.maxPolarAngle=Math.acos(OFF.y/OFF.length());
 ctl.minAzimuthAngle=.25;ctl.maxAzimuthAngle=1.32;
 const movil=innerWidth<700||innerWidth<innerHeight;
-ctl.target.set(movil?3:-3,2,movil?-2:-3);cam.position.copy(ctl.target).add(OFF);
-cam.zoom=movil?2.3:1.1;
+ctl.target.set(movil?-1:-6,movil?2:4,movil?-3:-6);cam.position.copy(ctl.target).add(OFF);
+cam.zoom=movil?2.2:.98;
 ctl.addEventListener('change',()=>{const t=ctl.target,c=THREE.MathUtils.clamp,dx=c(t.x,-28,28)-t.x,dy=c(t.y,0,6)-t.y,dz=c(t.z,-22,22)-t.z;if(dx||dy||dz){t.x+=dx;t.y+=dy;t.z+=dz;cam.position.x+=dx;cam.position.y+=dy;cam.position.z+=dz}});
 function ajustar(){
  const w=innerWidth,h=innerHeight,a=w/h,v=Math.max(27,42/a);
@@ -456,7 +431,7 @@ function dibujarPantallas(t){
 function pino(x,z,s){const g=new THREE.Group();
  [[1.4,2.4,1.6],[1,2,2.9],[.6,1.6,4]].forEach(([r,h,y])=>{const c=malla(new THREE.ConeGeometry(r*s,h*s,8),plastico('#14593a'));c.position.y=y*s;g.add(c)});
  const n=new THREE.Mesh(new THREE.ConeGeometry(.45*s,.7*s,8),mat('#ffffff'));n.position.y=4.8*s;g.add(n);g.position.set(x,0,z);esc.add(g)}
-[[-34,-28],[-26,-20],[-35,-17],[33,-28],[25,-20],[35,-17],[-34,28],[-26,20],[-35,17],[22,28],[36,16]].forEach(([x,z])=>pino(x,z,azar(1.1,1.6)));
+[[-34,-28],[-36,-8],[-35,-17],[33,-28],[25,-20],[35,-17],[-34,28],[-26,20],[-35,17],[22,28],[36,16]].forEach(([x,z])=>pino(x,z,azar(1.1,1.6)));
 const mn=new THREE.Group();[[1.3,1.3],[.95,3.2],[.65,4.6]].forEach(([r,y])=>{const b=malla(new THREE.SphereGeometry(r,16,12),mat('#ffffff'));b.position.y=y;mn.add(b)});
 const nariz=new THREE.Mesh(new THREE.ConeGeometry(.12,.6,8),mat('#ff7a1a'));nariz.rotation.x=Math.PI/2;nariz.position.set(0,4.6,.85);mn.add(nariz);
 mn.add(caja(1,.8,1,'#1a1a1a',0,5.5,0));mn.position.set(27,0,22);mn.rotation.y=.8;esc.add(mn);
@@ -464,6 +439,40 @@ const NN=500,pn=new Float32Array(NN*3);
 for(let i=0;i<NN;i++){let x,z;do{x=azar(-40,40);z=azar(-34,34)}while(enCasa(x,z));pn[i*3]=x;pn[i*3+1]=Math.random()*30;pn[i*3+2]=z}
 const geoN=new THREE.BufferGeometry();geoN.setAttribute('position',new THREE.BufferAttribute(pn,3));
 esc.add(new THREE.Points(geoN,new THREE.PointsMaterial({color:'#ffffff',size:.3,transparent:true,opacity:.9})));
+
+// ---------- Letrero con la fecha, el lugar y la cuenta regresiva ----------
+const cvC=document.createElement('canvas');cvC.width=1024;cvC.height=560;const cC=cvC.getContext('2d');
+const texC=new THREE.CanvasTexture(cvC);texC.colorSpace=THREE.SRGBColorSpace;texC.anisotropy=8;
+function dibujarCartel(){
+ const c=cC,w=1024,h=560;
+ c.fillStyle='#0b2a5c';c.fillRect(0,0,w,h);
+ c.fillStyle='rgba(255,255,255,.08)';for(let i=0;i<70;i++){c.beginPath();c.arc((i*137)%w,(i*71)%h,2+(i%3),0,7);c.fill()}
+ c.strokeStyle='#ffd566';c.lineWidth=10;c.strokeRect(14,14,w-28,h-28);
+ c.textAlign='center';c.textBaseline='middle';
+ c.fillStyle='#ffd566';c.font='bold 66px Georgia,serif';c.fillText('🎄 Reunión de Navidad 🎄',w/2,84);
+ c.fillStyle='#fff8e7';c.font='40px Georgia,serif';c.fillText('Viernes 25 de diciembre de 2026',w/2,152);
+ c.fillStyle='#ffe3b0';c.font='bold 42px Georgia,serif';c.fillText('📍 Casa de los Abuelos',w/2,212);
+ const f=faltan();
+ if(!f){c.fillStyle='#ffd566';c.font='bold 64px Georgia,serif';c.fillText('🎅 ¡Hoy es el día!',w/2,340);c.fillText('¡Feliz Navidad! 🎁',w/2,430)}
+ else{
+  const et=['DÍAS','HORAS','MIN','SEG'],bw=200,gap=24,x0=(w-(bw*4+gap*3))/2;
+  f.forEach((v,k)=>{const x=x0+k*(bw+gap);
+   c.fillStyle='#4a0512';c.beginPath();c.roundRect(x,282,bw,200,26);c.fill();
+   c.fillStyle='#8e0b22';c.beginPath();c.roundRect(x,270,bw,200,26);c.fill();
+   c.fillStyle='#ffffff';c.font='bold 104px Georgia,serif';c.fillText(v,x+bw/2,352);
+   c.fillStyle='#ffe3b0';c.font='bold 30px Georgia,serif';c.fillText(et[k],x+bw/2,434)});
+ }
+ texC.needsUpdate=true;
+}
+dibujarCartel();setInterval(dibujarCartel,1000);
+const cartel=new THREE.Group();
+const AW=20,AH=AW*560/1024;
+cartel.add(caja(AW+1.2,AH+1.2,.8,plastico('#c8102e'),0,0,-.45));
+const cara=new THREE.Mesh(new THREE.PlaneGeometry(AW,AH),new THREE.MeshBasicMaterial({map:texC}));cara.position.z=.01;cartel.add(cara);
+for(let k=0;k<10;k++)cartel.add(cil(.38,.38,.3,plastico('#c8102e'),-AW/2+1+k*(AW-2)/9,AH/2+.75,-.45,14));
+[-AW/2+2,AW/2-2].forEach(x=>cartel.add(caja(.9,8,.9,plastico('#7a4a26'),x,-AH/2-4,-.6)));
+for(let k=0;k<12;k++){const f=new THREE.Mesh(new THREE.SphereGeometry(.28,10,8),brillo(COLF[k%4]));f.position.set(-AW/2-.3+k*(AW+.6)/11,-AH/2-.75,0);f.userData.f=k;cartel.add(f);focos.push(f)}
+cartel.position.set(-25,AH/2+8,-23);cartel.rotation.y=Math.PI/4;esc.add(cartel);
 
 // ---------- Figuras estilo LEGO ----------
 function taza3D(color){const g=new THREE.Group();g.add(cil(.2,.18,.38,color,0,0,0,12),cil(.17,.17,.02,'#3b2414',0,.19,0,12));const a=new THREE.Mesh(new THREE.TorusGeometry(.12,.04,6,10),mat(color));a.position.x=.22;g.add(a);return g}
