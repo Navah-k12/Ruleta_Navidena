@@ -61,7 +61,7 @@ h1{color:#ffd566;font-size:clamp(1.1rem,5vw,1.8rem)}
 #admin label{display:flex;flex-direction:column;gap:4px;font-size:.9rem;font-weight:bold}
 #admin input,#admin textarea{font:1rem Georgia,serif;padding:10px 12px;border-radius:10px;border:1px solid #b08a5a;background:#fff;color:#0b1d42;font-weight:normal}
 #gPersonas{list-style:none;margin-top:8px;display:flex;flex-direction:column;gap:6px}
-#gPersonas li{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:#fff;border:1px solid #ecd9b8}
+#gPersonas li{display:grid;grid-template-columns:1fr auto auto auto auto;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:#fff;border:1px solid #ecd9b8}
 #gPersonas li span{overflow-wrap:anywhere}
 #gPersonas code{font:.95rem monospace;color:#0b1d42}
 #gPersonas button{min-height:40px!important;min-width:44px;padding:6px 8px!important;background:#f3e6cf!important;color:#3a0a12!important;box-shadow:none!important}
@@ -150,6 +150,11 @@ h1{color:#ffd566;font-size:clamp(1.1rem,5vw,1.8rem)}
    </form>
    <h3>👥 Participantes y contraseñas</h3>
    <ul id="gPersonas"></ul>
+   <h3>➕ Agregar personas</h3>
+   <form id="admAgregar">
+    <label>Nombres nuevos (uno por renglón)<textarea id="aPersonas" rows="3" required placeholder="Nombre Apellido"></textarea></label>
+    <button>➕ Agregar al grupo</button>
+   </form>
   </div>
   <form id="admNuevo" class="oculto">
    <h2>➕ Nuevo grupo</h2>
@@ -349,7 +354,8 @@ function elegirGrupo(id){
   ver.onclick=()=>{const v=cl.textContent.startsWith('•');cl.textContent=v?(info?.personas?.[n]?.clave||'(no guardada)'):'••••••••••••';ver.textContent=v?'🙈':'👁'};
   cop.textContent='📋';cop.title=cop.ariaLabel='Copiar contraseña de '+n;
   cop.onclick=async()=>{try{await navigator.clipboard.writeText(info.personas[n].clave);msg('Contraseña de '+n+' copiada.')}catch{msg('No se pudo copiar.')}};
-  li.append(nom,cl,ver,cop);ul.append(li);
+  const edi=document.createElement('button');edi.type='button';edi.textContent='✏️';edi.title=edi.ariaLabel='Editar nombre de '+n;edi.onclick=()=>renombrar(id,n);
+  li.append(nom,cl,ver,cop,edi);ul.append(li);
  }
 }
 async function trabajar(texto,fn){
@@ -391,7 +397,71 @@ $('admNuevo').onsubmit=e=>{e.preventDefault();trabajar('Creando el grupo… pued
  ADM.datos=datos;GRUPOS[id]=pub;$('admNuevo').reset();elegirGrupo(id);
  msg('✅ Grupo creado. Toca 👁 para ver cada contraseña y mándala en privado a cada persona.');
 })};
+// Agregar personas: solo crea cuentas nuevas. Nadie más cambia de contraseña, ideas ni resultado.
+$('admAgregar').onsubmit=e=>{e.preventDefault();const id=gSel;trabajar('Agregando…',async()=>{
+ if(!ADM.datos.grupos[id])throw Error('No tengo las llaves de este grupo.');
+ const ya=GRUPOS[id].personas,yaMin=new Set(ya.map(n=>n.toLowerCase()));
+ const nuevos=[...new Set($('aPersonas').value.split('\n').map(s=>s.trim().replace(/\s+/g,' ')).filter(Boolean))];
+ if(!nuevos.length)throw Error('Escribe al menos un nombre.');
+ const malo=nuevos.find(n=>!/^[\p{L}\p{M} '-]{2,40}$/u.test(n));if(malo)throw Error('Nombre no válido: «'+malo+'». Usa solo letras y espacios.');
+ const rep=nuevos.find(n=>yaMin.has(n.toLowerCase()));if(rep)throw Error('«'+rep+'» ya está en el grupo.');
+ if(new Set(nuevos.map(n=>n.toLowerCase())).size<nuevos.length)throw Error('Hay nombres repetidos.');
+ if(ya.length+nuevos.length>30)throw Error('Máximo 30 personas por grupo.');
+ const datos=structuredClone(ADM.datos),cambios={};
+ for(const n of nuevos){const clave=generarClave(),kp=azarB64(32),mk=azarB64(32);datos.grupos[id].personas[n]={kp,mk,clave};cambios['cuentas/'+id+'/'+n]=await cifrarClave(JSON.stringify({kp,mk}),clave)}
+ const personas=[...ya,...nuevos];
+ cambios['publico/'+id+'/personas']=personas;cambios.admin=await cifrarClave(JSON.stringify(datos),ADM.clave);
+ await escribir(cambios);
+ ADM.datos=datos;GRUPOS[id].personas=personas;$('admAgregar').reset();elegirGrupo(id);
+ msg('✅ '+(nuevos.length===1?nuevos[0]+' quedó agregado':nuevos.length+' personas agregadas')+'. Toca 👁 para ver su contraseña.\nCuando termines de agregar, toca «🔄 Reiniciar ruleta» para que el sorteo los incluya.');
+})};
+function renombrar(id,viejo){
+ const nuevo=(prompt('Nuevo nombre para «'+viejo+'»:',viejo)||'').trim().replace(/\s+/g,' ');
+ if(!nuevo||nuevo===viejo)return;
+ trabajar('Cambiando el nombre…',async()=>{
+  if(!ADM.datos.grupos[id])throw Error('No tengo las llaves de este grupo.');
+  if(!/^[\p{L}\p{M} '-]{2,40}$/u.test(nuevo))throw Error('Nombre no válido: «'+nuevo+'». Usa solo letras y espacios.');
+  const ya=GRUPOS[id].personas;
+  if(ya.some(n=>n!==viejo&&n.toLowerCase()===nuevo.toLowerCase()))throw Error('«'+nuevo+'» ya está en el grupo.');
+  const datos=structuredClone(ADM.datos),P=datos.grupos[id].personas;
+  P[nuevo]=P[viejo];delete P[viejo];
+  const cambios={},cuenta=await leer(ruta('cuentas',id,viejo)),idea=await leer(ruta('ideas',id,viejo)),s=await leer(ruta('sorteos',id));
+  if(!cuenta)throw Error('No encontré la cuenta de «'+viejo+'».');
+  cambios['cuentas/'+id+'/'+viejo]=null;cambios['cuentas/'+id+'/'+nuevo]=cuenta;
+  if(idea){cambios['ideas/'+id+'/'+viejo]=null;cambios['ideas/'+id+'/'+nuevo]=idea}
+  if(s?.datos){
+   if(s.datos[viejo]){cambios['sorteos/'+id+'/datos/'+viejo]=null;cambios['sorteos/'+id+'/datos/'+nuevo]=s.datos[viejo]}
+   // quien le regala a esta persona ve el nombre nuevo
+   for(const n of ya){if(n===viejo||!s.datos[n])continue;let r;try{r=JSON.parse(await abrir(s.datos[n],P[n].kp))}catch{continue}
+    if(r.r===viejo){r.r=nuevo;cambios['sorteos/'+id+'/datos/'+n]=await sellar(JSON.stringify(r),P[n].kp)}}
+  }
+  const AS=asignarCuartos(GRUPOS[id]),cu={...AS.m};cu[nuevo]=cu[viejo];delete cu[viejo];
+  const gam=AS.gamer===viejo?nuevo:AS.gamer;
+  cambios['publico/'+id+'/cuartos']=cu;cambios['publico/'+id+'/gamer']=gam;
+  const personas=ya.map(n=>n===viejo?nuevo:n);
+  cambios['publico/'+id+'/personas']=personas;cambios.admin=await cifrarClave(JSON.stringify(datos),ADM.clave);
+  await escribir(cambios);
+  ADM.datos=datos;Object.assign(GRUPOS[id],{personas,cuartos:cu,gamer:gam});elegirGrupo(id);
+  msg('✅ «'+viejo+'» ahora se llama «'+nuevo+'». Su contraseña no cambió.');
+ });
+}
 $('admSalir').onclick=()=>location.reload();
+
+// ---------- Cuartos ----------
+// Cuarto de cada persona (número de cuarto de la casa). Si el grupo guarda «cuartos» en Firebase se usa eso,
+// así al cambiar un nombre la persona conserva su cuarto. El cuarto gamer (1) es solo para «gamer».
+const FIJOS={'Kevin Ucan':0,'Sarai Oquendo':0,'Bryan Navarrete':1,'Fernanda Dominguez':2,'Cristobal Canche':2,'Zahory Ucan':3,'Kenyi Ucan':4,'Gameca Pinzon':5,'Axel Cauich':6,'Diego Koyoc':7,'Ainara Canche':8,'Barisha Diaz':9};
+const N_CUARTOS=10,CUARTO_GAMER=1;
+function asignarCuartos(g){
+ const P=g.personas,base=g.cuartos||FIJOS;
+ let gamer=g.gamer!==undefined?g.gamer:(P.includes('Bryan Navarrete')?'Bryan Navarrete':null);if(!P.includes(gamer))gamer=null;
+ const m={},cuenta=Array(N_CUARTOS).fill(0);
+ for(const n of P){const c=base[n];if(Number.isInteger(c)&&c>=0&&c<N_CUARTOS&&cuenta[c]<2&&(c!==CUARTO_GAMER||n===gamer)){m[n]=c;cuenta[c]++}}
+ if(gamer&&m[gamer]===undefined&&!cuenta[CUARTO_GAMER]){m[gamer]=CUARTO_GAMER;cuenta[CUARTO_GAMER]++}
+ const libres=P.filter(n=>m[n]===undefined);
+ for(const lim of [1,2])for(let c=0;c<N_CUARTOS;c++){if(c===CUARTO_GAMER&&gamer)continue;while(libres.length&&cuenta[c]<lim){m[libres.shift()]=c;cuenta[c]++}}
+ return {m,gamer:gamer&&m[gamer]===CUARTO_GAMER?gamer:null};
+}
 
 // ---------- Contador ----------
 let META=null;
@@ -457,22 +527,20 @@ const rotar=(lx,lz,a)=>[lx*Math.cos(a)+lz*Math.sin(a),-lx*Math.sin(a)+lz*Math.co
 // Sala al centro y 10 cuartos alrededor. Cada puerta da a la sala.
 const SALA={id:'sala',x0:-18,x1:18,z0:-12,z1:12};
 const CUARTOS=[
- {x0:-18,x1:-6,z0:-24,z1:-12,puerta:[-9,-12],dir:[0,1],quien:['Kevin Ucan','Sarai Oquendo'],color:'#3d6fb6'},
- {x0:-6,x1:6,z0:-24,z1:-12,puerta:[-3,-12],dir:[0,1],quien:['Bryan Navarrete'],gamer:true},
- {x0:6,x1:18,z0:-24,z1:-12,puerta:[16.3,-12],dir:[0,1],quien:['Fernanda Dominguez','Cristobal Canche'],color:'#b0558a'},
- {x0:-30,x1:-18,z0:-12,z1:0,puerta:[-18,-2],dir:[1,0],quien:['Zahory Ucan'],color:'#6a9f58'},
- {x0:-30,x1:-18,z0:0,z1:12,puerta:[-18,4],dir:[1,0],quien:['Kenyi Ucan'],color:'#d08a3a'},
- {x0:18,x1:30,z0:-12,z1:0,puerta:[18,-4],dir:[-1,0],quien:['Gameca Pinzon'],color:'#7d5fb0',espejo:true},
- {x0:18,x1:30,z0:0,z1:12,puerta:[18,8],dir:[-1,0],quien:['Axel Cauich'],color:'#3f9aa0',espejo:true},
- {x0:-18,x1:-6,z0:12,z1:24,puerta:[-12,12],dir:[0,-1],quien:['Diego Koyoc'],color:'#c0503c'},
- {x0:-6,x1:6,z0:12,z1:24,puerta:[0,12],dir:[0,-1],quien:['Ainara Canche'],color:'#d4789a'},
- {x0:6,x1:18,z0:12,z1:24,puerta:[12,12],dir:[0,-1],quien:['Barisha Diaz'],color:'#4f7fc4'},
+ {x0:-18,x1:-6,z0:-24,z1:-12,puerta:[-9,-12],dir:[0,1],color:'#3d6fb6'},
+ {x0:-6,x1:6,z0:-24,z1:-12,puerta:[-3,-12],dir:[0,1]},
+ {x0:6,x1:18,z0:-24,z1:-12,puerta:[16.3,-12],dir:[0,1],color:'#b0558a'},
+ {x0:-30,x1:-18,z0:-12,z1:0,puerta:[-18,-2],dir:[1,0],color:'#6a9f58'},
+ {x0:-30,x1:-18,z0:0,z1:12,puerta:[-18,4],dir:[1,0],color:'#d08a3a'},
+ {x0:18,x1:30,z0:-12,z1:0,puerta:[18,-4],dir:[-1,0],color:'#7d5fb0',espejo:true},
+ {x0:18,x1:30,z0:0,z1:12,puerta:[18,8],dir:[-1,0],color:'#3f9aa0',espejo:true},
+ {x0:-18,x1:-6,z0:12,z1:24,puerta:[-12,12],dir:[0,-1],color:'#c0503c'},
+ {x0:-6,x1:6,z0:12,z1:24,puerta:[0,12],dir:[0,-1],color:'#d4789a'},
+ {x0:6,x1:18,z0:12,z1:24,puerta:[12,12],dir:[0,-1],color:'#4f7fc4'},
 ];
-// Cada quien a su cuarto. Quien no tenga uno fijo ocupa un cuarto libre (máximo 2 por cuarto).
-{const sin=new Set(NOMBRES);
- CUARTOS.forEach(r=>{r.quien=r.quien.filter(n=>sin.delete(n)||false)});
- for(const lim of [1,2])for(const r of CUARTOS){if(!r.color)r.color='#5a6fa8';while(sin.size&&r.quien.length<lim&&!(r.gamer&&r.quien.length)){const n=sin.values().next().value;sin.delete(n);r.quien.push(n)}}
- CUARTOS.forEach(r=>{r.gamer=r.quien.includes('Bryan Navarrete')})}
+// Cada quien a su cuarto (ver asignarCuartos). Máximo 2 por cuarto.
+const AS=asignarCuartos(grupo),GAMER=AS.gamer;
+CUARTOS.forEach((r,i)=>{r.quien=NOMBRES.filter(n=>AS.m[n]===i);if(!r.color)r.color='#5a6fa8';r.gamer=i===CUARTO_GAMER&&!!GAMER});
 CUARTOS.forEach(r=>{const [px,pz]=r.puerta,[dx,dz]=r.dir;r.dentro={x:px-dx*1.8,z:pz-dz*1.8};r.fuera={x:px+dx*1.8,z:pz+dz*1.8}});
 const dentro=(r,x,z)=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1;
 const enCasa=(x,z)=>dentro(SALA,x,z)||CUARTOS.some(r=>dentro(r,x,z));
@@ -636,7 +704,7 @@ CUARTOS.forEach(r=>{
  if(r.quien.length)letrero(r.quien.map(n=>n.split(' ')[0]).join(' y '),r.dentro.x-r.dir[0]*1.2,r.dentro.z-r.dir[1]*1.2);
 });
 
-// Cuarto gamer y hacker de Bryan
+// Cuarto gamer y hacker (de Bryan)
 function pantalla(tipo,w=256,h=160){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;pantallas.push({tipo,c:cv.getContext('2d'),w,h,t,lineas:[],k:0});return t}
 function cuartoGamer(r){
  const cx=(r.x0+r.x1)/2;
@@ -658,7 +726,7 @@ function cuartoGamer(r){
  const silla=new THREE.Group();
  silla.add(cil(.15,.15,1,'#222',0,.6,0,8),caja(1.8,.1,1.8,'#222',0,.1,0),caja(1.9,.35,1.8,'#c8102e',0,1.25,0),caja(1.9,2.8,.4,'#111111',0,2.6,.95),caja(1.2,2.2,.42,'#c8102e',0,2.7,.95),caja(1.3,.6,.42,'#111111',0,4.1,.95));
  silla.position.set(cx-1.3,0,r.z0+3.6);esc.add(silla);
- propios['Bryan Navarrete']=lugar('pc',cx-1.3,r.z0+3.3,Math.PI,{asiento:1.42,cuarto:r});
+ propios[GAMER]=lugar('pc',cx-1.3,r.z0+3.3,Math.PI,{asiento:1.42,cuarto:r});
  // Cama, letrero de neón, póster y tira LED
  cama(r.x1-2.4,r.z0+3,'#2a2a5a',3.2);
  const neon=new THREE.Mesh(new THREE.PlaneGeometry(4.6,1.5),new THREE.MeshBasicMaterial({map:lienzo(512,160,(c,w,h)=>{c.fillStyle='#0a0a18';c.fillRect(0,0,w,h);c.shadowColor='#ff00cc';c.shadowBlur=24;c.strokeStyle='#ff4fd8';c.lineWidth=6;c.strokeRect(10,10,w-20,h-20);c.fillStyle='#ffd0f6';c.font='bold 84px monospace';c.textAlign='center';c.textBaseline='middle';c.fillText('GAME ON',w/2,h/2+4)})}));
@@ -668,7 +736,7 @@ function cuartoGamer(r){
  const tira=new THREE.Mesh(new THREE.BoxGeometry(.12,.15,12),brillo('#00e5ff',1.4));tira.position.set(r.x0+.32,BAJA-.15,(r.z0+r.z1)/2);esc.add(tira);leds.push(tira);
  const tira2=tira.clone();tira2.material=tira.material.clone();tira2.position.x=r.x1-.32;esc.add(tira2);leds.push(tira2);
  luzRGB=new THREE.PointLight('#8a2be2',30,16);luzRGB.position.set(cx,4,r.z0+5);esc.add(luzRGB);
- letrero('🎮 Bryan',r.dentro.x,r.dentro.z,'#7dffb0','rgba(10,10,30,.9)');
+ letrero('🎮 '+GAMER.split(' ')[0],r.dentro.x,r.dentro.z,'#7dffb0','rgba(10,10,30,.9)');
 }
 const CODIGO=['$ ssh root@polo-norte','> acceso concedido ✔','$ nmap -sV 10.0.0.25','PORT 22/tcp open ssh','$ git push origin navidad','compilando renos.exe…','[OK] luces.sh cargado','$ sudo apt install nieve','0x7f3a9c 0x00ff66 0x1337','$ ping santa.local','64 bytes: ttl=64 time=1ms','$ ./descifrar --modo turbo','██████████ 100%','$ python3 regalos.py','> 12 personas en línea'];
 function dibujarPantallas(t){
@@ -823,7 +891,7 @@ const PESOS=[['cafe',3],['arbol',2],['fuego',1.5],['cuarto',2],['charla',2.5],['
 const personas=[];
 const avatares=[];
 NOMBRES.forEach((nom,i)=>{
- const gamer=nom==='Bryan Navarrete',g=figura(i,gamer);
+ const gamer=nom===GAMER,g=figura(i,gamer);
  const div=document.createElement('div');div.className='nombre';
  const em=document.createElement('span');em.className='emoji';
  const largo=document.createElement('span');largo.className='largo';largo.textContent=nom;
@@ -966,6 +1034,211 @@ function volar(t){const a=t*.09,R=50;
  trineo.userData.renos.forEach((r,k)=>{r.position.y=Math.sin(t*5+k)*.25;r.userData.patas.forEach((p,j)=>p.rotation.x=Math.sin(t*8+k+j*Math.PI)*.6)});
 }
 
+// ---------- Figuras especiales: Krampus, Grinch y renos sueltos ----------
+// Igual que figura(), pero con colores, cara y pecho propios
+function figuraEspecial(o){
+ const g=new THREE.Group(),pR=plastico(o.ropa),pP=plastico(o.pant),pA=plastico(o.piel),pM=plastico(o.mano||o.piel),pB=plastico(o.pie||o.pant);
+ const piernas=[-.33,.33].map(x=>{const p=new THREE.Group();p.position.set(x,1.25,0);p.add(caja(.62,1.05,.75,pP,0,-.52,0),caja(.62,.2,.95,pB,0,-1.15,.1));g.add(p);return p});
+ g.add(caja(1.32,.32,.78,pP,0,1.4,0));
+ const tg=new THREE.BoxGeometry(1.4,1.5,.78);const pp=tg.attributes.position;
+ for(let k=0;k<pp.count;k++)if(pp.getY(k)>0)pp.setX(k,pp.getX(k)*.72);tg.computeVertexNormals();
+ const frente=plastico('#ffffff');frente.map=o.pecho;
+ const torso=malla(tg,[pR,pR,pR,pR,frente,pR]);torso.position.y=2.31;g.add(torso);
+ const brazos=[-1,1].map(s=>{
+  const h=new THREE.Group();h.position.set(s*.68,2.85,0);
+  const b=malla(new THREE.CylinderGeometry(.2,.24,1.15,12),pR);b.position.set(s*.12,-.55,.05);b.rotation.z=s*.18;h.add(b);
+  const mano=malla(new THREE.TorusGeometry(.16,.08,8,12,Math.PI*1.5),pM);mano.position.set(s*.22,-1.15,.15);mano.rotation.set(Math.PI/2,0,Math.PI/4);h.add(mano);
+  g.add(h);return h;
+ });
+ const cab=new THREE.Group();cab.position.y=3.12;g.add(cab);
+ cab.add(cil(.22,.22,.15,pA,0,0,0,12));
+ const cara=plastico('#ffffff');cara.map=o.cara;
+ const head=malla(new THREE.CylinderGeometry(.5,.5,.85,24,1,false,Math.PI),[cara,pA,pA]);head.position.y=.5;cab.add(head);
+ cab.add(cil(.22,.22,.18,pA,0,1,0,14));
+ g.userData={piernas,brazos,cab};
+ return g;
+}
+// Pelo desigual: un cilindro abierto con el borde de abajo en picos
+function pelaje(rA,rB,h,color,picos=.25){
+ const geo=new THREE.CylinderGeometry(rA,rB,h,14,2,true),p=geo.attributes.position;
+ for(let k=0;k<p.count;k++){const a=Math.atan2(p.getZ(k),p.getX(k)),f=Math.abs(Math.sin(a*7)*.6+Math.sin(a*17)*.4);
+  if(p.getY(k)<-h/4)p.setY(k,p.getY(k)-f*picos);
+  if(p.getY(k)<h/4){const e=1+f*.12;p.setX(k,p.getX(k)*e);p.setZ(k,p.getZ(k)*e)}}
+ geo.computeVertexNormals();const m=new THREE.Mesh(geo,mat(color,{roughness:.95,side:THREE.DoubleSide}));m.castShadow=true;return m;
+}
+const pelos=(c,base,osc,n=90)=>{c.fillStyle=base;c.fillRect(0,0,c.canvas.width,c.canvas.height);c.strokeStyle=osc;c.lineWidth=2;
+ for(let i=0;i<n;i++){const x=(i*53)%c.canvas.width,y=(i*29+i*i)%c.canvas.height;c.beginPath();c.moveTo(x,y);c.lineTo(x+3,y+10);c.stroke()}};
+
+// ---- Krampus ----
+const krampus=figuraEspecial({ropa:'#3b2619',pant:'#24160f',piel:'#3b2619',mano:'#1c1c1c',pie:'#0b0b0b',
+ pecho:lienzo(128,128,(c)=>{pelos(c,'#3b2619','rgba(0,0,0,.45)',120)}),
+ cara:lienzo(256,128,(c,w)=>{const cx=w/2;pelos(c,'#5a3322','rgba(0,0,0,.3)',70);
+  c.fillStyle='#140804'; // cejas enojadas y cuencas
+  [-1,1].forEach(s=>{c.beginPath();c.moveTo(cx+s*42,30);c.lineTo(cx+s*6,46);c.lineTo(cx+s*8,54);c.lineTo(cx+s*44,40);c.fill();
+   c.beginPath();c.ellipse(cx+s*20,56,12,7,-s*.3,0,7);c.fill()});
+  c.fillStyle='#2a0505';c.beginPath();c.moveTo(cx-32,72);c.quadraticCurveTo(cx,116,cx+32,72);c.quadraticCurveTo(cx,84,cx-32,72);c.fill();
+  c.fillStyle='#fff8e0';[-1,1].forEach(s=>{c.beginPath();c.moveTo(cx+s*26,74);c.lineTo(cx+s*18,77);c.lineTo(cx+s*23,94);c.fill()});
+  for(let k=-2;k<=2;k++){c.beginPath();c.moveTo(cx+k*6-3,80);c.lineTo(cx+k*6+3,80);c.lineTo(cx+k*6,86);c.fill()}
+ })});
+{const u=krampus.userData,cab=u.cab,piel='#3b2619';
+ const ojos=brillo('#ffc21a',1.8);[-1,1].forEach(s=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),ojos);e.position.set(s*.17,.53,.46);e.scale.z=.5;cab.add(e)});
+ const capa=malla(new THREE.SphereGeometry(.58,16,10,0,Math.PI*2,0,Math.PI/2),mat(piel,{roughness:.95}));capa.position.y=.88;capa.scale.y=.6;cab.add(capa);
+ const nuca=pelaje(.56,.6,.7,piel,.2);nuca.position.set(0,.6,-.08);nuca.scale.z=.9;cab.add(nuca);
+ // cuernos de cabra que se curvan hacia atrás
+ const hueso=plastico('#d8c8a0');
+ [-1,1].forEach(s=>{let p=new THREE.Group();p.position.set(s*.3,.95,.05);p.rotation.set(-.15,0,-s*.55);cab.add(p);
+  [[.13,.11],[.11,.085],[.085,.06],[.06,.035],[.035,.008]].forEach(([r0,r1])=>{const sg=malla(new THREE.CylinderGeometry(r1,r0,.42,8),hueso);sg.position.y=.2;p.add(sg);
+   const q=new THREE.Group();q.position.y=.4;q.rotation.set(-.42,0,s*.22);p.add(q);p=q})});
+ [-1,1].forEach(s=>{const o=malla(new THREE.ConeGeometry(.13,.5,6),mat(piel));o.position.set(s*.62,.7,-.05);o.rotation.z=s*-1.9;cab.add(o)});
+ // lengua larga y roja
+ const lengua=new THREE.Group();lengua.position.set(0,.3,.47);cab.add(lengua);
+ const rojo=plastico('#d81b3c');lengua.add(caja(.2,.9,.06,rojo,0,-.42,.03),caja(.14,.16,.12,rojo,0,-.9,.07));lengua.rotation.x=-.12;
+ // pelo en hombros, cadera y piernas
+ const manto=pelaje(.62,1.02,.55,piel,.28);manto.position.y=2.82;manto.scale.z=.72;krampus.add(manto);
+ const falda=pelaje(.86,1.0,.75,'#2e1d13',.3);falda.position.y=1.35;falda.scale.z=.7;krampus.add(falda);
+ u.piernas.forEach(p=>{const f=pelaje(.43,.47,.55,'#2e1d13',.22);f.position.y=-.55;f.scale.z=1.1;p.add(f)});
+ // cadenas
+ const gEsl=new THREE.TorusGeometry(.11,.035,6,10),mCad=mat('#8d8d94',{metalness:.85,roughness:.35});
+ const eslabon=(padre,x,y,z,k)=>{const e=new THREE.Mesh(gEsl,mCad);e.position.set(x,y,z);e.rotation.y=k%2?Math.PI/2:0;e.rotation.z=.6;padre.add(e);return e};
+ for(let k=0;k<11;k++){const f=k/10;eslabon(krampus,-.52+f*1.04,3.0-f*1.35,.44,k)}
+ const cadena=new THREE.Group();cadena.position.set(-.22,-1.15,.15);u.brazos[0].add(cadena);
+ for(let k=0;k<8;k++){const e=eslabon(cadena,0,-.12-k*.17,0,k);e.rotation.z=0;e.rotation.x=Math.PI/2*(k%2)}
+ cadena.add(cil(.2,.2,.12,mCad,0,0,0,10));
+ // manojo de varas de abedul
+ const varas=new THREE.Group();varas.position.set(.22,-1.15,.2);varas.rotation.x=.35;u.brazos[1].add(varas);
+ const corteza=mat('#ffffff',{map:lienzo(16,64,(c,w,h)=>{c.fillStyle='#efe9dc';c.fillRect(0,0,w,h);c.fillStyle='#222';for(let y=4;y<h;y+=9)c.fillRect((y*7)%10,y,6,2)})});
+ const gVara=new THREE.CylinderGeometry(.025,.04,2,5);
+ for(let k=0;k<9;k++){const v=new THREE.Mesh(gVara,corteza),a=k*2.4,r=k?.09:0;v.position.set(Math.cos(a)*r,.55,Math.sin(a)*r);v.rotation.set(Math.sin(a)*.12,0,-Math.cos(a)*.12);varas.add(v)}
+ const lazo=malla(new THREE.TorusGeometry(.13,.05,6,12),plastico('#c8102e'));lazo.rotation.x=Math.PI/2;lazo.position.y=.1;varas.add(lazo);
+ // canasta a la espalda
+ const mimbre=mat('#ffffff',{map:lienzo(64,32,(c,w,h)=>{c.fillStyle='#8a6230';c.fillRect(0,0,w,h);c.fillStyle='#5e4020';for(let y=0;y<h;y+=6)for(let x=(y/6%2)*4;x<w;x+=8)c.fillRect(x,y,4,3)}),roughness:.9});
+ const canasta=malla(new THREE.CylinderGeometry(.62,.48,1.4,14),mimbre);canasta.position.set(0,2.55,-.95);canasta.scale.z=.75;krampus.add(canasta);
+ [[-.2,.15],[.15,-.1],[.05,.2]].forEach(([x,z],k)=>{const v=new THREE.Mesh(gVara,corteza);v.position.set(x,3.5,-.95+z);v.rotation.z=(k-1)*.25;krampus.add(v)});
+ [-1,1].forEach(s=>krampus.add(caja(.1,1.3,.08,'#4a3018',s*.38,2.45,-.42)));
+ u.lengua=lengua;u.cadena=cadena;
+}
+krampus.scale.setScalar(1.3);esc.add(krampus);
+// Ruta de Krampus: vuelta completa por el jardín, por fuera de la casa
+const rutaK=(()=>{const esq=[[20.5,25.4],[20.5,14.4],[31.3,14.4],[31.3,-13.6],[20.5,-13.6],[20.5,-25.6],[-20.5,-25.6],[-20.5,-13.6],[-31.3,-13.6],[-31.3,13.6],[-20.5,13.6],[-20.5,25.4]];
+ const pts=[];esq.forEach(([x,z],k)=>{const [ax,az]=esq[(k+11)%12],[bx,bz]=esq[(k+1)%12],d=2.2;
+  const da=Math.hypot(ax-x,az-z),db=Math.hypot(bx-x,bz-z);
+  pts.push(new THREE.Vector3(x+(ax-x)/da*d,0,z+(az-z)/da*d),new THREE.Vector3(x,0,z),new THREE.Vector3(x+(bx-x)/db*d,0,z+(bz-z)/db*d))});
+ return new THREE.CatmullRomCurve3(pts,true,'centripetal')})();
+const largoK=rutaK.getLength(),pK=new THREE.Vector3(),tK=new THREE.Vector3();
+const estK={u:.02,pausa:0,proxima:9};
+function rondar(t,dt){const u=krampus.userData,[pi,pd]=u.piernas,[bi,bd]=u.brazos;
+ if(estK.pausa>0){estK.pausa-=dt; // se para, mira alrededor y sacude las varas
+  pi.rotation.x=pd.rotation.x=0;krampus.position.y=0;
+  u.cab.rotation.y=Math.sin(t*1.6)*.8;bd.rotation.x=-2.3+Math.sin(t*9)*.35;bi.rotation.x=-.5+Math.sin(t*3)*.2;
+  u.lengua.rotation.x=-.12+Math.sin(t*14)*.18;
+  if(estK.pausa<=0)estK.proxima=t+azar(10,18);
+ }else{
+  estK.u=(estK.u-3*dt/largoK+1)%1;if(t>estK.proxima)estK.pausa=azar(2.5,4);
+  rutaK.getPointAt(estK.u,pK);rutaK.getTangentAt(estK.u,tK);
+  krampus.position.set(pK.x,Math.abs(Math.cos(t*6))*.12,pK.z);
+  const ang=Math.atan2(-tK.x,-tK.z);let d=ang-krampus.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));krampus.rotation.y+=d*Math.min(1,dt*6);
+  const s=Math.sin(t*6);pi.rotation.x=s*.55;pd.rotation.x=-s*.55;bi.rotation.x=-s*.45;bd.rotation.x=-.7+s*.25;
+  u.cab.rotation.y=Math.sin(t*.7)*.25;u.lengua.rotation.x=-.12+Math.sin(t*6)*.08;
+ }
+ u.cadena.rotation.x=-bi.rotation.x*.7+Math.sin(t*5)*.1;u.cadena.rotation.z=Math.sin(t*3.3)*.15;
+}
+
+// ---- Renos sueltos en el jardín ----
+function renoSuelto(roja){const r=new THREE.Group(),c=plastico('#8a5a2b'),o=plastico('#5a3a1e'),cuerno=mat('#e8d2a6');
+ r.add(caja(.9,.9,2,c,0,1.2,0),caja(.7,.25,1.6,plastico('#d9c3a0'),0,.78,0),caja(.3,.3,.3,plastico('#f4ead8'),0,1.45,-1.05));
+ const cuello=new THREE.Group();cuello.position.set(0,1.5,.85);r.add(cuello);
+ cuello.add(caja(.6,.9,.6,c,0,.5,.25),caja(.6,.5,.8,c,0,.9,.65));
+ [-.25,.25].forEach(s=>cuello.add(caja(.08,.8,.08,cuerno,s,1.5,.45),caja(.4,.08,.08,cuerno,s*1.6,1.7,.45),caja(.08,.35,.08,cuerno,s*1.9,1.9,.45)));
+ [-1,1].forEach(s=>{const e=caja(.25,.12,.12,c,s*.4,1.1,.4);e.rotation.z=s*.4;cuello.add(e)});
+ const nariz=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),roja?brillo('#ff1a1a',2):mat('#2b1a10'));nariz.position.set(0,.9,1.1);cuello.add(nariz);
+ const patas=[];[[-.3,.7],[.3,.7],[-.3,-.7],[.3,-.7]].forEach(([x,z])=>{const p=caja(.22,1,.22,o,x,.4,z);r.add(p);patas.push(p)});
+ r.userData={patas,cuello};r.scale.setScalar(1.25);esc.add(r);return r}
+// Cosas del jardín que los renos esquivan [x,z,radio]
+const OBST=[[27,22,2.5],[-30,22,2.5],[30,26,3],[33.5,23,2.5],[-19.8,-29.1,1.5],[-31.1,-17.8,1.5],
+ ...[[-34,-28],[-36,-8],[-35,-17],[33,-28],[25,-20],[35,-17],[-34,28],[-26,20],[-35,17],[22,28],[36,16]].map(([x,z])=>[x,z,2.6]),
+ ...[[-24,28],[24,24],[36,-24],[-36,-2],[36,10]].map(([x,z])=>[x,z,1.2]),
+ ...[[-14,27],[-4,27],[6,27],[16,27],[33,-6],[33,4],[33,14]].map(([x,z])=>[x,z,1])];
+const libre=(x,z)=>Math.abs(x)<37&&Math.abs(z)<31&&x+z>-14&&![[0,0],[2.6,0],[-2.6,0],[0,2.6],[0,-2.6]].some(([a,b])=>enCasa(x+a,z+b))&&OBST.every(([a,b,r])=>Math.hypot(x-a,z-b)>r+1.4);
+function caminoLibre(x0,z0,x1,z1){const n=Math.ceil(Math.hypot(x1-x0,z1-z0));for(let k=1;k<=n;k++){if(!libre(x0+(x1-x0)*k/n,z0+(z1-z0)*k/n))return false}return true}
+function puntoLibre(cerca){for(let i=0;i<60;i++){const x=cerca?cerca[0]+azar(-12,12):azar(-37,37),z=cerca?cerca[1]+azar(-12,12):azar(-31,31);
+ if(libre(x,z)&&(!cerca||caminoLibre(cerca[0],cerca[1],x,z)))return [x,z]}return null}
+const renosJ=[];
+{const inicio=[[25,30],[34,-8],[-8,28.5],[-34,6]];
+ inicio.forEach((p,k)=>{const g=renoSuelto(k===1),q=libre(...p)?p:puntoLibre();g.position.set(q[0],0,q[1]);g.rotation.y=azar(0,6);
+  renosJ.push({g,meta:null,hasta:azar(1,6),f:k*1.7,prisa:false})})}
+function pastar(t,dt){renosJ.forEach(r=>{const g=r.g,u=g.userData;
+ const dk=Math.hypot(g.position.x-krampus.position.x,g.position.z-krampus.position.z);
+ if(dk<7&&!r.prisa){ // ¡Krampus! corre lejos de él
+  const ax=(g.position.x-krampus.position.x)/(dk||1),az=(g.position.z-krampus.position.z)/(dk||1);
+  for(let i=0;i<20;i++){const d=azar(7,13),a=azar(-.9,.9),x=g.position.x+(ax*Math.cos(a)-az*Math.sin(a))*d,z=g.position.z+(az*Math.cos(a)+ax*Math.sin(a))*d;
+   if(libre(x,z)&&caminoLibre(g.position.x,g.position.z,x,z)){r.meta=[x,z];r.prisa=true;break}}}
+ if(r.meta){const dx=r.meta[0]-g.position.x,dz=r.meta[1]-g.position.z,dist=Math.hypot(dx,dz);
+  let d=Math.atan2(dx,dz)-g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));g.rotation.y+=d*Math.min(1,dt*(r.prisa?7:3));
+  const v=(r.prisa?6:2)*dt*(Math.abs(d)<1?1:.2),paso=Math.min(v,dist);g.position.x+=dx/(dist||1)*paso;g.position.z+=dz/(dist||1)*paso;
+  const fr=r.prisa?13:7;u.patas.forEach((p,j)=>p.rotation.x=Math.sin(t*fr+r.f+j*Math.PI+(j>1?1:0))*(r.prisa?.8:.5));
+  g.position.y=r.prisa?Math.abs(Math.sin(t*fr+r.f))*.25:0;
+  u.cuello.rotation.x+=(-.15-u.cuello.rotation.x)*Math.min(1,dt*5);
+  if(dist<.2){r.meta=null;r.prisa=false;r.hasta=t+azar(4,10)}
+ }else{ // pastando: baja la cabeza, a ratos la levanta y mira
+  u.patas.forEach(p=>p.rotation.x*=.85);g.position.y=0;
+  const mira=(t+r.f*3)%7<1.6,obj=mira?-.1:1.45+Math.sin(t*6+r.f)*.06;
+  u.cuello.rotation.x+=(obj-u.cuello.rotation.x)*Math.min(1,dt*3);
+  if(t>r.hasta){r.meta=puntoLibre([g.position.x,g.position.z]);if(!r.meta)r.hasta=t+2}
+ }})}
+
+// ---- El Grinch vestido de Santa en su trineo ----
+const trineoG=new THREE.Group();
+{const t=new THREE.Group(),madera=plastico('#6b4a2b'),oscura=plastico('#4a3018'),fierro=plastico('#6d6d72');
+ t.add(caja(2.8,1.2,4.2,madera,0,.9,0),caja(2.8,2.2,.45,madera,0,1.5,-1.9));
+ [-.5,.5].forEach(y=>t.add(caja(2.86,.1,4.26,oscura,0,.9+y,0)));
+ t.add(caja(.4,.4,.4,oscura,1.2,1.6,1.9));
+ [-1.1,1.1].forEach(x=>t.add(caja(.18,.18,5,fierro,x,0,.2),caja(.18,.7,.18,fierro,x,.3,1.3),caja(.18,.7,.18,fierro,x,.3,-1.3),caja(.18,.5,.18,fierro,x,.3,2.6)));
+ const saco=malla(new THREE.SphereGeometry(1.4,12,10),mat('#cdb58a'));saco.position.set(0,2.6,-1.2);saco.scale.set(1,1.15,.9);t.add(saco);
+ regaloEn(t,-.7,3.7,-1.3,.7,1);regaloEn(t,.5,3.9,-1,.6,3);regaloEn(t,0,4.2,-1.6,.5,0);
+ const arb=malla(new THREE.ConeGeometry(.55,1.6,8),plastico('#14593a'));arb.position.set(.9,3.6,-1.7);arb.rotation.z=-.5;t.add(arb);
+ const grinch=figuraEspecial({ropa:'#c8102e',pant:'#c8102e',piel:'#6fa52c',pie:'#111111',
+  pecho:lienzo(128,128,(c,w,h)=>{c.fillStyle='#c8102e';c.fillRect(0,0,w,h);c.fillStyle='#ffffff';c.fillRect(54,0,20,h);c.fillStyle='#151515';c.fillRect(0,86,w,16);c.fillStyle='#ffd566';c.fillRect(54,84,20,20);c.fillStyle='#151515';c.fillRect(59,89,10,10)}),
+  cara:lienzo(256,128,(c,w)=>{const cx=w/2;pelos(c,'#6fa52c','rgba(30,60,10,.45)',80);
+   [-1,1].forEach(s=>{c.fillStyle='#f4e23a';c.beginPath();c.ellipse(cx+s*19,54,11,8,0,0,7);c.fill();
+    c.fillStyle='#c0141c';c.beginPath();c.arc(cx+s*19+3,56,4.5,0,7);c.fill();
+    c.fillStyle='#4f7f1c';c.fillRect(cx+s*19-12,44,24,s<0?7:4)});
+   c.strokeStyle='#22380c';c.lineWidth=6;c.lineCap='round';c.beginPath();c.moveTo(cx-34,42);c.lineTo(cx-8,44);c.moveTo(cx+8,40);c.lineTo(cx+32,30);c.stroke();
+   c.lineWidth=5;c.beginPath();c.moveTo(cx-38,66);c.quadraticCurveTo(cx-4,96,cx+38,62);c.stroke();
+   c.beginPath();c.moveTo(cx+34,60);c.lineTo(cx+42,66);c.stroke();
+  })});
+ {const u=grinch.userData,cab=u.cab;
+  const go=malla(new THREE.ConeGeometry(.56,1.3,16),plastico('#c8102e'));go.position.set(.15,1.5,-.1);go.rotation.set(-.3,0,-.45);cab.add(go);
+  const bo=malla(new THREE.TorusGeometry(.52,.13,8,18),plastico('#ffffff'));bo.rotation.x=Math.PI/2;bo.position.y=.96;cab.add(bo);
+  cab.add(malla(new THREE.SphereGeometry(.17,10,8),plastico('#ffffff')).translateY(1.85).translateX(.75).translateZ(-.35));
+  [-1,1].forEach(s=>{const p=malla(new THREE.ConeGeometry(.14,.4,6),plastico('#5e9324'));p.position.set(s*.55,.75,0);p.rotation.z=-s*1.2;cab.add(p)});
+  u.brazos.forEach(b=>b.add(cil(.27,.27,.16,plastico('#ffffff'),b.position.x>0?.24:-.24,-.95,.1,12)));
+  u.piernas.forEach(p=>p.rotation.x=-Math.PI/2);u.brazos.forEach(b=>b.rotation.x=-1.1);
+  grinch.position.set(0,.65,.7);t.add(grinch);trineoG.userData.grinch=grinch}
+ trineoG.add(t);
+ // un perrito café con un solo cuerno amarrado en la cabeza
+ const perro=new THREE.Group(),c=plastico('#8a6237'),o=plastico('#5e3f22');
+ perro.add(caja(.8,.75,1.6,c,0,1,0));
+ const cabeza=new THREE.Group();cabeza.position.set(0,1.55,.9);perro.add(cabeza);
+ cabeza.add(caja(.7,.6,.65,c,0,.1,.1),caja(.4,.3,.45,plastico('#c79a64'),0,-.04,.55));
+ cabeza.add(malla(new THREE.SphereGeometry(.09,8,6),mat('#111111')).translateY(.05).translateZ(.8));
+ [-1,1].forEach(s=>{cabeza.add(new THREE.Mesh(new THREE.SphereGeometry(.06,6,5),mat('#111111')).translateX(s*.17).translateY(.25).translateZ(.43));
+  const oreja=caja(.14,.5,.3,o,s*.4,-.05,.05);oreja.rotation.z=s*.25;cabeza.add(oreja)});
+ cabeza.add(caja(.07,.7,.07,'#e8d2a6',.1,.7,.1),caja(.35,.07,.07,'#e8d2a6',.24,.9,.1),caja(.07,.3,.07,'#e8d2a6',.38,1.05,.1));
+ const hilo=malla(new THREE.TorusGeometry(.42,.035,6,16),plastico('#c8102e'));hilo.position.set(0,.1,.15);cabeza.add(hilo);
+ const cola=new THREE.Group();cola.position.set(0,1.3,-.8);perro.add(cola);const cc=caja(.12,.12,.6,c,0,.15,-.25);cc.rotation.x=.6;cola.add(cc);
+ const patas=[];[[-.25,.6],[.25,.6],[-.25,-.6],[.25,-.6]].forEach(([x,z])=>{const p=caja(.2,.8,.2,o,x,.4,z);perro.add(p);patas.push(p)});
+ perro.position.set(0,0,5.2);perro.scale.setScalar(1.3);perro.userData={patas,cola,cabeza};trineoG.add(perro);trineoG.userData.perro=perro;
+ trineoG.add(caja(.05,.05,3.4,'#c8102e',-.35,1.7,3.7),caja(.05,.05,3.4,'#c8102e',.35,1.7,3.7));
+}
+trineoG.scale.setScalar(.9);esc.add(trineoG);
+function volarGrinch(t){const w=.13,a=2.2-t*w,RX=31,RZ=25;
+ trineoG.position.set(Math.cos(a)*RX,23+Math.sin(t*1.7)*1.2,Math.sin(a)*RZ);
+ trineoG.rotation.y=Math.atan2(Math.sin(a)*RX,-Math.cos(a)*RZ);trineoG.rotation.z=Math.sin(t*1.1)*.12;trineoG.rotation.x=Math.sin(t*1.7)*.05;
+ const p=trineoG.userData.perro.userData;trineoG.userData.perro.position.y=Math.abs(Math.sin(t*6))*.35;
+ p.patas.forEach((q,j)=>q.rotation.x=Math.sin(t*12+(j>1?Math.PI:0)+(j%2)*.4)*.8);p.cola.rotation.y=Math.sin(t*16)*.6;p.cabeza.rotation.x=Math.sin(t*6)*.1;
+ const gu=trineoG.userData.grinch.userData;gu.brazos[1].rotation.x=-2.5+Math.sin(t*5)*.35;gu.cab.rotation.y=Math.sin(t*.8)*.6;
+}
+
 // ---------- Mover figuras con el dedo o el ratón ----------
 const ray=new THREE.Raycaster(),pt=new THREE.Vector2(),suelo=new THREE.Plane(new THREE.Vector3(0,1,0),0),punto=new THREE.Vector3();
 let arrastre=null,dedos=0;const desfase=new THREE.Vector3();
@@ -1007,7 +1280,7 @@ ren.setAnimationLoop(()=>{
  if(luzRGB)luzRGB.color.setHSL((t*.15)%1,1,.55);
  if(t-ultPant>.15){ultPant=t;dibujarPantallas(t)}
  for(let i=0;i<NN;i++){let y=pn[i*3+1]-.05;if(y<0)y=30;pn[i*3+1]=y}geoN.attributes.position.needsUpdate=true;
- personas.forEach(p=>{actualizar(p,t,dt);posar(p,t)});volar(t);
+ personas.forEach(p=>{actualizar(p,t,dt);posar(p,t)});volar(t);volarGrinch(t);rondar(t,dt);pastar(t,dt);
  ctl.update();ren.render(esc,cam);etiq.render(esc,cam);
 });
 }
