@@ -85,6 +85,12 @@ h1{color:#ffd566;font-size:clamp(1.1rem,5vw,1.8rem)}
 #mio .girar{display:block;width:100%;min-height:52px;margin-top:10px;font:bold 1.1rem Georgia,serif;border:0;border-radius:14px;cursor:pointer;color:#fff;background:#c8102e;box-shadow:0 4px 0 #6d0716}
 #mio .girar:disabled{opacity:.6}
 #mio .botones button.oculto{display:none}
+#mias{margin-top:14px;padding-top:12px;border-top:2px dashed #e8b23a}
+#misIdeas{display:block;width:100%;margin-top:8px;padding:10px 12px;font:.95rem Georgia,serif;line-height:1.4;border-radius:12px;border:1px solid #b08a5a;background:#fff;color:#3a0a12;resize:vertical}
+#mio .guardar{display:block;width:100%;min-height:44px;margin-top:8px;font:bold .95rem Georgia,serif;border:0;border-radius:12px;cursor:pointer;color:#fff;background:#0f6b3a;box-shadow:0 3px 0 #06351c}
+#mio .guardar:disabled{opacity:.6}
+#misIdeasEstado{margin-top:6px;font-size:.85rem;font-weight:bold}
+#misIdeasEstado:empty{display:none}
 #mio .botones #cerrarMio{background:#8e0b22;box-shadow:0 3px 0 #4a0512}
 @media (max-width:600px){#ayuda{bottom:76px;left:50%;transform:translateX(-50%);max-width:92vw;text-align:center;background:rgba(6,20,48,.7);padding:4px 10px;border-radius:10px}}
 </style>
@@ -125,6 +131,13 @@ h1{color:#ffd566;font-size:clamp(1.1rem,5vw,1.8rem)}
   <strong id="mioNombre"></strong>
   <h3>📝 Lo que le gustaría recibir</h3>
   <div id="ideas"></div>
+ </div>
+ <div id="mias" class="oculto">
+  <h3>🎁 Lo que a mí me gustaría recibir</h3>
+  <p class="aviso">Solo lo ven tú y quien te va a regalar.</p>
+  <textarea id="misIdeas" rows="4" maxlength="1500" aria-label="Lo que a mí me gustaría recibir" placeholder="Ej. Talla M, me gustan los libros de misterio y el chocolate amargo."></textarea>
+  <button id="guardarIdeas" class="guardar">💾 Guardar mis ideas</button>
+  <p id="misIdeasEstado" role="status"></p>
  </div>
  <div class="botones">
   <button id="recargar" class="oculto">🔄 Actualizar ideas</button>
@@ -238,6 +251,15 @@ $('login').onsubmit=async e=>{
 };
 cargarGrupos();
 
+// ---------- Ideas de regalo ----------
+// ideas/<g>/<n> = {v: ideas cifradas con mk, llave}. Solo «v» se puede leer.
+// Para guardar hay que mandar la llave de escritura, que sale de kp (solo la conocen la persona y el admin).
+async function llaveEscritura(kp){return aB64(await crypto.subtle.digest('SHA-256',te.encode('escritura:'+kp)))}
+async function leerIdea(g,n){
+ const v=await leer(ruta('ideas',g,n,'v'));if(v)return v;
+ try{const x=await leer(ruta('ideas',g,n));return typeof x==='string'?x:x?.v||null}catch{return null} // formato anterior
+}
+
 // ---------- Mi ruleta (panel privado) ----------
 let res=null,sorteoId=null,reloj=null,angRueda=0,girando=false;
 const COLRUEDA=['#c8102e','#0f6b3a','#fff3d6','#8e0b22','#1c9455','#e8b23a'];
@@ -269,12 +291,12 @@ function verResultado(){
 }
 async function cargarIdeas(){
  const n=res.r;$('ideas').textContent='Cargando…';
- let t;try{t=await abrir(await leer(ruta('ideas',gid,n)),res.sk)||'Todavía no ha escrito sus ideas. Vuelve a revisar más tarde.'}
+ let t;try{t=await abrir(await leerIdea(gid,n),res.sk)||'Todavía no ha escrito sus ideas. Vuelve a revisar más tarde.'}
  catch{t='No se pudieron cargar. Revisa tu conexión y toca «Actualizar ideas».'}
  if(res?.r===n)$('ideas').textContent=t;
 }
 async function mostrarMio(){
- $('abrirMio').classList.add('oculto');$('mio').classList.remove('oculto');
+ $('abrirMio').classList.add('oculto');$('mio').classList.remove('oculto');cargarMisIdeas();
  for(const id of ['mioRuleta','mioResultado','recargar'])$(id).classList.add('oculto');
  $('mioEstado').textContent='Cargando…';res=null;
  try{
@@ -291,6 +313,24 @@ function ocultarMio(){
  if(girando)return;clearTimeout(reloj);$('mio').classList.add('oculto');$('abrirMio').classList.remove('oculto');
  $('mioNombre').textContent='';$('ideas').textContent='';res=null;
 }
+let editando=false;
+async function cargarMisIdeas(){
+ $('mias').classList.remove('oculto');if(editando)return;
+ $('misIdeas').disabled=true;$('misIdeasEstado').textContent='Cargando tus ideas…';
+ try{const t=await abrir(await leerIdea(gid,yo),mias.mk);if(!editando)$('misIdeas').value=t;$('misIdeasEstado').textContent=''}
+ catch{$('misIdeasEstado').textContent='No se pudieron cargar tus ideas. Revisa tu conexión.'}
+ $('misIdeas').disabled=false;
+}
+$('misIdeas').oninput=()=>{editando=true;$('misIdeasEstado').textContent=''};
+$('guardarIdeas').onclick=async()=>{
+ const texto=$('misIdeas').value.trim().slice(0,1500);$('guardarIdeas').disabled=true;$('misIdeasEstado').textContent='Guardando…';
+ try{
+  const r=await fetch(ruta('ideas',gid,yo),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({v:await sellar(texto,mias.mk),llave:await llaveEscritura(mias.kp)}),signal:AbortSignal.timeout(15000)});
+  if(!r.ok)throw Error(r.status);
+  editando=false;$('misIdeasEstado').textContent=texto?'✅ ¡Guardado! Quien te regala ya puede verlo.':'✅ Ideas borradas.';
+ }catch(e){$('misIdeasEstado').textContent=String(e.message).includes('401')?'❌ Todavía no se puede guardar. Pide al admin que entre una vez a su panel.':'❌ No se pudo guardar. Revisa tu conexión e inténtalo otra vez.'}
+ $('guardarIdeas').disabled=false;
+};
 $('abrirMio').onclick=mostrarMio;$('cerrarMio').onclick=ocultarMio;$('recargar').onclick=cargarIdeas;$('girar').onclick=girar;
 
 // ---------- Panel de admin ----------
@@ -328,7 +368,16 @@ async function nuevoSorteo(personas,llavesP,anterior){
 let gSel=null,inactivo=null;
 const msg=t=>$('admMsg').textContent=t;
 function vigilar(){clearTimeout(inactivo);inactivo=setTimeout(()=>location.reload(),10*60*1000)} // 10 min sin usarlo: se cierra
+async function mantener(id){
+ const P=ADM.datos.grupos[id]?.personas;if(!P||!GRUPOS[id])return;
+ const esc={};for(const n of GRUPOS[id].personas)if(P[n])esc[n]=await llaveEscritura(P[n].kp);
+ const cambios={['escritura/'+id]:esc};
+ const ideas=await leer(ruta('ideas',id)+'?auth='+encodeURIComponent(await token())).catch(()=>null)||{};
+ for(const [n,v] of Object.entries(ideas))if(typeof v==='string')cambios['ideas/'+id+'/'+n]={v};
+ await escribir(cambios);
+}
 function abrirAdmin(){
+ Promise.all(Object.keys(GRUPOS).map(id=>mantener(id))).catch(()=>msg('❌ No se pudieron preparar los permisos de ideas. ¿Pegaste las reglas nuevas de Firebase?'));
  $('admin').classList.remove('oculto');vigilar();
  for(const ev of ['pointerdown','keydown'])$('admin').addEventListener(ev,vigilar);
  pintarGrupos();elegirGrupo(Object.keys(GRUPOS)[0]||null);
@@ -394,7 +443,7 @@ $('admNuevo').onsubmit=e=>{e.preventDefault();trabajar('Creando el grupo… pued
  const datos=structuredClone(ADM.datos);datos.grupos[id]={personas:llavesP};
  const pub={nombre,fecha,lugar,personas,sorteo:s.id};
  await escribir({['publico/'+id]:pub,['cuentas/'+id]:cuentas,['sorteos/'+id]:s,admin:await cifrarClave(JSON.stringify(datos),ADM.clave)});
- ADM.datos=datos;GRUPOS[id]=pub;$('admNuevo').reset();elegirGrupo(id);
+ ADM.datos=datos;GRUPOS[id]=pub;await mantener(id);$('admNuevo').reset();elegirGrupo(id);
  msg('✅ Grupo creado. Toca 👁 para ver cada contraseña y mándala en privado a cada persona.');
 })};
 // Agregar personas: solo crea cuentas nuevas. Nadie más cambia de contraseña, ideas ni resultado.
@@ -412,7 +461,7 @@ $('admAgregar').onsubmit=e=>{e.preventDefault();const id=gSel;trabajar('Agregand
  const personas=[...ya,...nuevos];
  cambios['publico/'+id+'/personas']=personas;cambios.admin=await cifrarClave(JSON.stringify(datos),ADM.clave);
  await escribir(cambios);
- ADM.datos=datos;GRUPOS[id].personas=personas;$('admAgregar').reset();elegirGrupo(id);
+ ADM.datos=datos;GRUPOS[id].personas=personas;await mantener(id);$('admAgregar').reset();elegirGrupo(id);
  msg('✅ '+(nuevos.length===1?nuevos[0]+' quedó agregado':nuevos.length+' personas agregadas')+'. Toca 👁 para ver su contraseña.\nCuando termines de agregar, toca «🔄 Reiniciar ruleta» para que el sorteo los incluya.');
 })};
 function renombrar(id,viejo){
@@ -425,7 +474,7 @@ function renombrar(id,viejo){
   if(ya.some(n=>n!==viejo&&n.toLowerCase()===nuevo.toLowerCase()))throw Error('«'+nuevo+'» ya está en el grupo.');
   const datos=structuredClone(ADM.datos),P=datos.grupos[id].personas;
   P[nuevo]=P[viejo];delete P[viejo];
-  const cambios={},cuenta=await leer(ruta('cuentas',id,viejo)),idea=await leer(ruta('ideas',id,viejo)),s=await leer(ruta('sorteos',id));
+  const cambios={},cuenta=await leer(ruta('cuentas',id,viejo)),idea=await leer(ruta('ideas',id,viejo)+'?auth='+encodeURIComponent(await token())),s=await leer(ruta('sorteos',id));
   if(!cuenta)throw Error('No encontré la cuenta de «'+viejo+'».');
   cambios['cuentas/'+id+'/'+viejo]=null;cambios['cuentas/'+id+'/'+nuevo]=cuenta;
   if(idea){cambios['ideas/'+id+'/'+viejo]=null;cambios['ideas/'+id+'/'+nuevo]=idea}
@@ -441,7 +490,7 @@ function renombrar(id,viejo){
   const personas=ya.map(n=>n===viejo?nuevo:n);
   cambios['publico/'+id+'/personas']=personas;cambios.admin=await cifrarClave(JSON.stringify(datos),ADM.clave);
   await escribir(cambios);
-  ADM.datos=datos;Object.assign(GRUPOS[id],{personas,cuartos:cu,gamer:gam});elegirGrupo(id);
+  ADM.datos=datos;Object.assign(GRUPOS[id],{personas,cuartos:cu,gamer:gam});await mantener(id);elegirGrupo(id);
   msg('✅ «'+viejo+'» ahora se llama «'+nuevo+'». Su contraseña no cambió.');
  });
 }
