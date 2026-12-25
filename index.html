@@ -91,6 +91,19 @@ h1{color:#ffd566;font-size:clamp(1.1rem,5vw,1.8rem)}
 #mio .guardar:disabled{opacity:.6}
 #misIdeasEstado{margin-top:6px;font-size:.85rem;font-weight:bold}
 #misIdeasEstado:empty{display:none}
+#abrirOpina{position:fixed;left:14px;bottom:14px;min-height:52px;padding:12px 18px;font:bold 1rem Georgia,serif;color:#fff;background:#0f6b3a;border:2px solid #ffd566;border-radius:16px;box-shadow:0 5px 0 #06351c,0 8px 24px rgba(0,0,0,.4);cursor:pointer}
+#opina{position:fixed;left:14px;bottom:14px;width:min(calc(100vw - 28px),380px);max-height:calc(100svh - 28px);overflow:auto;padding:18px;border-radius:18px;background:#fff8e7;color:#3a0a12;border:3px solid #0f6b3a;box-shadow:0 10px 40px rgba(0,0,0,.5);z-index:6}
+#opina h2{font-size:1.05rem;color:#0f6b3a}
+#opina .aviso{font-size:.8rem;color:#6b4b3a;margin-top:2px}
+#opina .guardar{display:block;width:100%;min-height:44px;margin-top:8px;font:bold .95rem Georgia,serif;border:0;border-radius:12px;cursor:pointer;color:#fff;background:#0f6b3a;box-shadow:0 3px 0 #06351c}
+#fuegos{position:absolute;inset:0;width:100%;height:100%}
+#comentario{display:block;width:100%;margin-top:8px;padding:10px 12px;font:.95rem Georgia,serif;line-height:1.4;border-radius:12px;border:1px solid #b08a5a;background:#fff;color:#3a0a12;resize:vertical}
+#enviarComentario:disabled{opacity:.6}
+#comentarioEstado{margin-top:6px;font-size:.85rem;font-weight:bold}
+#comentarioEstado:empty{display:none}
+#gComentarios{list-style:none;margin-top:8px;display:flex;flex-direction:column;gap:6px}
+#gComentarios li{padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #ecd9b8;overflow-wrap:anywhere;white-space:pre-wrap}
+#gComentarios small{display:block;color:#6b4b3a}
 #mio .botones #cerrarMio{background:#8e0b22;box-shadow:0 3px 0 #4a0512}
 @media (max-width:600px){#ayuda{bottom:76px;left:50%;transform:translateX(-50%);max-width:92vw;text-align:center;background:rgba(6,20,48,.7);padding:4px 10px;border-radius:10px}}
 </style>
@@ -145,6 +158,16 @@ h1{color:#ffd566;font-size:clamp(1.1rem,5vw,1.8rem)}
  </div>
 </section>
 
+<button id="abrirOpina" class="oculto">💬 Comentarios</button>
+<section id="opina" class="oculto" aria-labelledby="opinaTitulo">
+ <h2 id="opinaTitulo">💬 ¿Qué mejorarías o qué le falta a la app?</h2>
+ <p class="aviso">Es anónimo: no se guarda tu nombre.</p>
+ <textarea id="comentario" rows="4" maxlength="500" aria-label="Qué mejorarías o qué le falta a la app" placeholder="Escribe tu idea o lo que no te gustó…"></textarea>
+ <button id="enviarComentario" class="guardar">📨 Enviar comentario</button>
+ <p id="comentarioEstado" role="status"></p>
+ <button id="cerrarOpina" class="guardar" style="background:#8e0b22;box-shadow:0 3px 0 #4a0512">Cerrar</button>
+</section>
+
 <section id="admin" class="oculto" aria-labelledby="admTitulo">
  <div class="caja-adm">
   <header><h1 id="admTitulo">🛠️ Panel de admin</h1><button id="admSalir" type="button">Salir</button></header>
@@ -169,6 +192,8 @@ h1{color:#ffd566;font-size:clamp(1.1rem,5vw,1.8rem)}
     <button>➕ Agregar al grupo</button>
    </form>
   </div>
+  <h3>💬 Comentarios de la app</h3>
+  <ul id="gComentarios"></ul>
   <form id="admNuevo" class="oculto">
    <h2>➕ Nuevo grupo</h2>
    <label>Nombre del grupo<input id="nNombre" maxlength="40" required placeholder="Ej. Navidad de la oficina"></label>
@@ -240,7 +265,7 @@ $('login').onsubmit=async e=>{
  if(g&&n){try{const b=await leer(ruta('cuentas',g,n));if(b)datos=JSON.parse(await descifrarClave(b,p))}catch{}}
  if(datos){
   $('clave').value='';gid=g;grupo=GRUPOS[g];yo=n;mias=datos;guardarLocal('ruleta-grupo',g);
-  $('entrada').remove();for(const id of ['cielo','escena','ayuda','abrirMio'])$(id).classList.remove('oculto');
+  $('entrada').remove();for(const id of ['cielo','escena','ayuda','abrirMio','abrirOpina'])$(id).classList.remove('oculto');
   iniciar();return;
  }
  // ¿es la contraseña de admin?
@@ -331,6 +356,18 @@ $('guardarIdeas').onclick=async()=>{
  }catch(e){$('misIdeasEstado').textContent=String(e.message).includes('401')?'❌ Todavía no se puede guardar. Pide al admin que entre una vez a su panel.':'❌ No se pudo guardar. Revisa tu conexión e inténtalo otra vez.'}
  $('guardarIdeas').disabled=false;
 };
+$('enviarComentario').onclick=async()=>{
+ const t=$('comentario').value.trim().slice(0,500);if(!t){$('comentarioEstado').textContent='Escribe algo primero.';return}
+ $('enviarComentario').disabled=true;$('comentarioEstado').textContent='Enviando…';
+ try{
+  const r=await fetch(ruta('comentarios'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t,f:Date.now()}),signal:AbortSignal.timeout(15000)});
+  if(!r.ok)throw Error(r.status);
+  $('comentario').value='';$('comentarioEstado').textContent='✅ ¡Gracias! Tu comentario llegó.';
+ }catch{$('comentarioEstado').textContent='❌ No se pudo enviar. Revisa tu conexión e inténtalo otra vez.'}
+ $('enviarComentario').disabled=false;
+};
+$('abrirOpina').onclick=()=>{$('opina').classList.remove('oculto');$('abrirOpina').classList.add('oculto');$('comentario').focus()};
+$('cerrarOpina').onclick=()=>{$('opina').classList.add('oculto');$('abrirOpina').classList.remove('oculto')};
 $('abrirMio').onclick=mostrarMio;$('cerrarMio').onclick=ocultarMio;$('recargar').onclick=cargarIdeas;$('girar').onclick=girar;
 
 // ---------- Panel de admin ----------
@@ -380,7 +417,16 @@ function abrirAdmin(){
  Promise.all(Object.keys(GRUPOS).map(id=>mantener(id))).catch(()=>msg('❌ No se pudieron preparar los permisos de ideas. ¿Pegaste las reglas nuevas de Firebase?'));
  $('admin').classList.remove('oculto');vigilar();
  for(const ev of ['pointerdown','keydown'])$('admin').addEventListener(ev,vigilar);
- pintarGrupos();elegirGrupo(Object.keys(GRUPOS)[0]||null);
+ pintarGrupos();elegirGrupo(Object.keys(GRUPOS)[0]||null);cargarComentarios();
+}
+async function cargarComentarios(){
+ const ul=$('gComentarios');ul.replaceChildren();
+ try{
+  const d=await leer(ruta('comentarios')+'?auth='+encodeURIComponent(await token()))||{};
+  const l=Object.values(d).filter(c=>c&&typeof c.t==='string').sort((a,b)=>b.f-a.f);
+  if(!l.length){const li=document.createElement('li');li.textContent='Todavía no hay comentarios.';ul.append(li);return}
+  for(const c of l){const li=document.createElement('li'),s=document.createElement('small');s.textContent=new Date(c.f).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'});li.append(s,document.createTextNode(c.t));ul.append(li)}
+ }catch{const li=document.createElement('li');li.textContent='No se pudieron leer los comentarios. ¿Pegaste las reglas nuevas de Firebase?';ul.append(li)}
 }
 function pintarGrupos(){
  const nav=$('admGrupos');nav.replaceChildren();
@@ -531,8 +577,10 @@ function iniciar(){
 const NOMBRES=grupo.personas; // solo nombres; la escena no sabe quién regala a quién
 META=new Date(grupo.fecha);
 const cont=$('escena');
-const ren=new THREE.WebGLRenderer({antialias:true,alpha:true});ren.setClearColor(0x000000,0);
-ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
+// Calidad según el dispositivo: móvil o equipo con pocos núcleos = modo ligero
+const BAJO=matchMedia('(pointer:coarse)').matches||innerWidth<700||(navigator.hardwareConcurrency||8)<=4;
+const ren=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});ren.setClearColor(0x000000,0);
+let calidadPR=Math.min(devicePixelRatio,BAJO?1.5:2);ren.setPixelRatio(calidadPR);ren.shadowMap.enabled=true;ren.shadowMap.type=BAJO?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
 ren.outputColorSpace=THREE.SRGBColorSpace;
 cont.append(ren.domElement);
 const etiq=new CSS2DRenderer();etiq.domElement.style.cssText='position:absolute;top:0;pointer-events:none';cont.append(etiq.domElement);
@@ -559,7 +607,7 @@ addEventListener('resize',ajustar);ajustar();
 // ---------- Luces ----------
 esc.add(new THREE.HemisphereLight('#ffe8c8','#3a2a3a',1.2));
 const sol=new THREE.DirectionalLight('#fff1d8',1.25);sol.position.set(35,60,25);sol.castShadow=true;
-sol.shadow.mapSize.set(2048,2048);sol.shadow.bias=-.0005;Object.assign(sol.shadow.camera,{left:-50,right:50,top:50,bottom:-50,far:200});esc.add(sol);
+sol.shadow.mapSize.setScalar(BAJO?1024:2048);sol.shadow.bias=-.0005;Object.assign(sol.shadow.camera,{left:-50,right:50,top:50,bottom:-50,far:200});esc.add(sol);
 
 // ---------- Utilidades ----------
 const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.6,...o});
@@ -709,6 +757,38 @@ const arbol=new THREE.Group();
 arbol.add(caja(1.6,1.2,1.6,'#c8102e',0,.6,0),cil(.45,.55,1.6,'#6b3e1f',0,1.6,0,10));
 [[3.6,3.4,3],[2.9,3,5],[2.1,2.7,6.8],[1.3,2.2,8.4]].forEach(([r,h,y])=>arbol.add(malla(new THREE.ConeGeometry(r,h,10),plastico('#0f7a3e')).translateY(y)));
 const estrella=new THREE.Mesh(new THREE.OctahedronGeometry(.65),brillo('#ffd566',1.3));estrella.position.y=10;arbol.add(estrella);
+
+// ---------- Detalles extra (pocas llamadas de dibujo; menos piezas en modo ligero) ----------
+{
+ // Guirnaldas doradas colgando en ondas en cada piso del árbol (4 mallas, 1 material)
+ const oro=new THREE.MeshStandardMaterial({color:'#ffd566',metalness:.7,roughness:.35,emissive:'#6a4a08',emissiveIntensity:.5});
+ [[3.6,3.4,3],[2.9,3,5],[2.1,2.7,6.8],[1.3,2.2,8.4]].forEach(([R,h,yc])=>{
+  const pts=[],arriba=yc+h/2,base=yc-h/2+.5,ondas=Math.max(4,Math.round(R*2));
+  for(let i=0;i<64;i++){const a=i/64*Math.PI*2,y=base-.3*Math.abs(Math.sin(a*ondas/2)),r=R*(arriba-y)/h+.07;pts.push(new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r))}
+  arbol.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,true),BAJO?64:128,.06,BAJO?4:6,true),oro))});
+
+ const afuera=()=>{let x,z;do{x=azar(-39,39);z=azar(-33,33)}while(enCasa(x,z)||enCasa(x+2,z+2)||enCasa(x-2,z-2));return[x,z]};
+
+ // Montículos de nieve en el jardín (1 malla instanciada, sin sombra propia)
+ const NM=BAJO?22:44,mont=new THREE.InstancedMesh(new THREE.SphereGeometry(1,BAJO?8:12,6),mat('#f7fbff',{roughness:.95}),NM),o=new THREE.Object3D();
+ for(let i=0;i<NM;i++){const [x,z]=afuera();o.position.set(x,-.3,z);o.scale.set(azar(.7,1.9),azar(.25,.55),azar(.7,1.9));o.rotation.y=azar(0,3);o.updateMatrix();mont.setMatrixAt(i,o.matrix)}
+ mont.receiveShadow=true;esc.add(mont);
+
+ // Nieve que cae sobre el jardín (1 malla de puntos)
+ const NV=BAJO?160:420,pv=new Float32Array(NV*3),vel=new Float32Array(NV);
+ for(let i=0;i<NV;i++){const [x,z]=afuera();pv.set([x,azar(0,30),z],i*3);vel[i]=azar(1.2,2.6)}
+ const gN=new THREE.BufferGeometry();gN.setAttribute('position',new THREE.BufferAttribute(pv,3));
+ const tex=lienzo(32,32,(c,w)=>{const g=c.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.5,'rgba(255,255,255,.6)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,w)});
+ const nieve=new THREE.Points(gN,new THREE.PointsMaterial({map:tex,size:BAJO?4:5,transparent:true,depthWrite:false}));nieve.frustumCulled=false;esc.add(nieve);
+
+ // Animación de la nieve + resolución adaptable: si el equipo no da 45 fps, baja la resolución
+ const quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ let antes=performance.now(),medir=antes+3000,acum=0,cuadros=0;
+ (function detalleNieve(ahora){requestAnimationFrame(detalleNieve);const dt=Math.min((ahora-antes)/1000,.1);antes=ahora;
+  if(!quieto&&!document.hidden){for(let i=0;i<NV;i++){const k=i*3;pv[k+1]-=vel[i]*dt;pv[k]+=Math.sin(ahora*.0007+i)*dt*.4;if(pv[k+1]<-.3){const [x,z]=afuera();pv[k]=x;pv[k+1]=30;pv[k+2]=z}}gN.attributes.position.needsUpdate=true}
+  if(ahora>medir){acum+=dt;cuadros++;if(acum>=2){if(cuadros/acum<45&&calidadPR>1){calidadPR=Math.max(1,calidadPR-.25);ren.setPixelRatio(calidadPR)}acum=cuadros=0}}
+ })(antes);
+}
 const esferas=[],COL=['#ff3355','#ffd566','#4fd1ff','#ffffff','#ff8a2b'];
 for(let i=0;i<40;i++){const y=2.6+Math.random()*6.6,r=(9.8-y)*.47+.2,a=Math.random()*Math.PI*2;
  const m=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),brillo(COL[i%5],.8));m.position.set(Math.cos(a)*r,y,Math.sin(a)*r);m.userData.f=Math.random()*6;arbol.add(m);esferas.push(m)}
@@ -845,6 +925,33 @@ function dibujarCartel(){
  texC.needsUpdate=true;
 }
 dibujarCartel();setInterval(dibujarCartel,1000);
+
+// ---------- Juegos artificiales de fondo: empiezan cuando llega la fecha de la posada ----------
+{
+ const cv=document.createElement('canvas');cv.id='fuegos';$('cielo').append(cv);
+ const fx=cv.getContext('2d');let cohetes=[],chispas=[],activo=false,sig=0,vistoAntes=false;
+ const ajustar=()=>{cv.width=innerWidth;cv.height=innerHeight};addEventListener('resize',ajustar);ajustar();
+ const reducido=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ function lanzarCohete(){cohetes.push({x:cv.width*(.1+Math.random()*.8),y:cv.height,vy:-(cv.height*.012+Math.random()*cv.height*.006),meta:cv.height*(.12+Math.random()*.3),h:Math.random()*360})}
+ function explotar(c){const n=BAJO?36:70;for(let i=0;i<n;i++){const a=Math.PI*2*i/n,v=1.5+Math.random()*3.2;chispas.push({x:c.x,y:c.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,v:1,h:c.h+Math.random()*40})}}
+ function cuadro(t){
+  if(!activo)return;
+  fx.globalCompositeOperation='destination-out';fx.fillStyle='rgba(0,0,0,.18)';fx.fillRect(0,0,cv.width,cv.height);fx.globalCompositeOperation='lighter';
+  if(t>sig){lanzarCohete();sig=t+500+Math.random()*900}
+  for(const c of cohetes){c.y+=c.vy;c.vy*=.985;fx.fillStyle=`hsl(${c.h},100%,75%)`;fx.fillRect(c.x-1.5,c.y,3,8);if(c.y<=c.meta||c.vy>-1.5){c.hecho=true;explotar(c)}}
+  cohetes=cohetes.filter(c=>!c.hecho);
+  for(const p of chispas){p.x+=p.vx;p.y+=p.vy;p.vy+=.045;p.vx*=.985;p.v-=.011;fx.fillStyle=`hsla(${p.h},100%,65%,${Math.max(p.v,0)})`;fx.beginPath();fx.arc(p.x,p.y,2,0,7);fx.fill()}
+  chispas=chispas.filter(p=>p.v>0);
+  requestAnimationFrame(cuadro)
+ }
+ function revisar(){
+  const ya=!faltan()&&!reducido;
+  if(ya&&!activo){activo=true;if(vistoAntes)for(let i=0;i<8;i++)setTimeout(lanzarCohete,i*150);requestAnimationFrame(cuadro)} // al llegar el contador a 0: salva inicial
+  if(!ya&&!reducido)vistoAntes=true;
+  else if(!ya&&activo){activo=false;cohetes=[];chispas=[];fx.clearRect(0,0,cv.width,cv.height)}
+ }
+ revisar();setInterval(revisar,1000);
+}
 const cartel=new THREE.Group();
 const AW=20,AH=AW*560/1024;
 cartel.add(caja(AW+1.2,AH+1.2,.8,plastico('#c8102e'),0,0,-.45));
